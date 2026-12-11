@@ -160,6 +160,7 @@ body { font-family: var(--field-sans); }
 #standings .leaderboard-item .period-label, .section-aside, #standings .compact-standings-key { font-family: var(--field-mono); }
 .main-content > .week-brief { margin: 0; }
 .week-brief .week-brief-heading {
+    margin: 0;
     padding: 12px 16px;
     color: var(--text-primary);
     background: var(--bg-tertiary);
