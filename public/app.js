@@ -250,27 +250,52 @@ function getBenchmarkYtd(symbol = 'SPY') {
     }
 }
 
+// Keep the HTML axis labels and the SVG guides on the same vertical coordinates.
+function miniReturnPlot(series, description, area = false) {
+    const start = series[0].x, end = series[series.length - 1].x;
+    const values = series.map(point => point.value);
+    const min = Math.min(0, ...values), max = Math.max(0, ...values);
+    const low = min === max ? -1 : min, high = min === max ? 1 : max;
+    const x = time => start === end ? 150 : 4 + 292 * (time - start) / (end - start);
+    const y = value => 90 - 80 * (value - low) / (high - low);
+    const coordinates = series.map(point => `${x(point.x).toFixed(2)} ${y(point.value).toFixed(2)}`);
+    const path = 'M' + coordinates.join(' L');
+    const zero = y(0);
+    const last = series[series.length - 1];
+    const axisLabel = value => {
+        if (value === 0) return '0%';
+        const magnitude = Math.abs(value);
+        const digits = magnitude < 0.01 ? 4 : magnitude < 10 ? 2 : 1;
+        const number = magnitude < 0.0001 ? magnitude.toExponential(1)
+            : magnitude.toLocaleString('en-US', { maximumFractionDigits: digits });
+        return `${value < 0 ? '−' : '+'}${number}%`;
+    };
+    const highLabel = axisLabel(high), lowLabel = axisLabel(low);
+    return `<div class="mini-return-plot" role="img" aria-label="${description}. Y-axis from ${lowLabel} to ${highLabel}. Dashed line is 0%.">
+        <div class="mini-return-axis" aria-hidden="true">
+            <span>${highLabel}</span><span>${lowLabel}</span>
+        </div>
+        <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="mini-return-guides" d="M4 10 H296 M4 90 H296"/>
+            ${area ? `<path class="mini-return-area" d="${path} L${x(end)} ${zero} L${x(start)} ${zero} Z"/>` : ''}
+            <path class="mini-return-zero" d="M4 ${zero} H296"/>
+            <path class="mini-return-line" d="${path}"/>
+            <circle class="mini-return-end" cx="${x(last.x)}" cy="${y(last.value)}" r="2.4"/>
+        </svg>
+    </div>`;
+}
+
 function leaderTrend(history, leader) {
     if (!history || !Array.isArray(history.timestamps) || !Array.isArray(history.data)) return '';
-    const series = history.timestamps.map((time, i) => ({ time, value: history.data[i] }))
-        .filter(p => Number.isFinite(p.time) && Number.isFinite(p.value))
-        .sort((a, b) => a.time - b.time);
-    if (series.length < 2 || series[0].time === series[series.length - 1].time) return '';
-    const start = series[0].time;
-    const end = series[series.length - 1].time;
-    const low = Math.min(0, ...series.map(p => p.value));
-    const high = Math.max(0, ...series.map(p => p.value));
-    const y = value => 76 - (value - low) * 69 / (high - low || 1);
-    const path = series.map((p, i) => (i ? 'L' : 'M') + (2 + 316 * (p.time - start) / (end - start)).toFixed(1)
-        + ' ' + y(p.value).toFixed(1)).join(' ');
+    const series = history.timestamps.map((x, i) => ({ x, value: history.data[i] }))
+        .filter(point => Number.isFinite(point.x) && Number.isFinite(point.value))
+        .sort((a, b) => a.x - b.x);
+    if (series.length < 2 || series[0].x === series[series.length - 1].x) return '';
     const date = time => new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const start = date(series[0].x), end = date(series[series.length - 1].x);
     return `<figure class="leader-trend">
-        <svg viewBox="0 0 320 84" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(leader.symbol)} price return from ${date(start)} through ${date(end)}">
-            <path d="${path} L318 83 L2 83 Z" fill="currentColor" opacity=".09"/>
-            <path d="M2 ${y(0)} H318" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5"/>
-            <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.1" vector-effect="non-scaling-stroke"/>
-            <circle cx="318" cy="${y(series[series.length-1].value)}" r="2" fill="currentColor"/>
-        </svg><figcaption><span>${date(start)}</span><span>Price return</span><span>${date(end)}</span></figcaption>
+        ${miniReturnPlot(series, `${escapeHtml(leader.symbol)} price return from ${start} through ${end}`, true)}
+        <figcaption><span>${start}</span><span>Price return</span><span>${end}</span></figcaption>
     </figure>`;
 }
 
@@ -1446,24 +1471,16 @@ function renderChart(chartData, currentData) {
 
 
 function mobilePickHistory(series, labels) {
-    const values = series.data;
-    const xs = values.map(point => point.x);
-    const returns = values.map(point => point.rawReturn);
-    const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const lowY = Math.min(-1, ...returns), highY = Math.max(1, ...returns);
-    const x = value => maxX === minX ? 150 : 6 + 288 * (value - minX) / (maxX - minX);
-    const y = value => 68 - 62 * (value - lowY) / (highY - lowY);
-    const points = values.map(point => `${x(point.x).toFixed(2)},${y(point.rawReturn).toFixed(2)}`).join(' ');
-    const final = values[values.length - 1];
-    const start = labels.get(minX), end = labels.get(maxX);
+    const values = series.data
+        .filter(point => Number.isFinite(point.x) && Number.isFinite(point.rawReturn))
+        .map(point => ({ x: point.x, value: point.rawReturn }))
+        .sort((a, b) => a.x - b.x);
+    if (!values.length) return '';
+    const start = labels.get(values[0].x), end = labels.get(values[values.length - 1].x);
     const dates = start && end ? (start === end ? start : start + ' to ' + end) : 'Season to date';
     return `<div class="mobile-race-history">
-        <span>${escapeHtml(dates)} · linear scale · dashed line is 0%</span>
-        <svg viewBox="0 0 300 74" role="img" aria-label="${escapeHtml(series.symbol)} year-to-date price history">
-            <line class="mobile-race-history-zero" x1="6" x2="294" y1="${y(0)}" y2="${y(0)}"/>
-            <polyline points="${points}"/>
-            <circle cx="${x(final.x)}" cy="${y(final.rawReturn)}" r="2.6"/>
-        </svg>
+        <span>${escapeHtml(dates)} · dashed line is 0%</span>
+        ${miniReturnPlot(values, `${escapeHtml(series.symbol)} year-to-date price history`)}
     </div>`;
 }
 
