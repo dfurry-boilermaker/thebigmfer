@@ -76,9 +76,10 @@
                         <div><h2 id="raceTitle">Performance</h2></div>
                     </div>
                     <div class="chart-panel">
-                        <div class="race-readout"><strong id="raceLead"></strong><p>YTD return · Compressed percentage scale gives smaller moves more room.</p></div>
+                        <div class="race-toolbar"><div class="race-modes" role="group" aria-label="Performance chart view"><button type="button" data-mode="overview" aria-pressed="true">Overview</button><button type="button" data-mode="all" aria-pressed="false">All picks</button></div></div>
+                        <div class="race-numbers" id="raceLead" aria-live="polite"></div>
                         <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
-                        <p class="key-caption">Select a ticker to highlight its line.</p><div id="performanceKey" class="performance-key" role="group" aria-label="Highlight a pick"></div>
+                        <p id="raceScale" class="race-scale"></p><div id="performanceKey" class="performance-key" role="group" aria-label="Highlight a pick"></div>
                     </div>
                 </section>
 
@@ -93,22 +94,14 @@
                 </section>
             </div>
 
-            <section class="chart-section-bump" aria-labelledby="rankRaceTitle">
-                <div class="section-heading editorial-heading">
-                    <div><h2 id="rankRaceTitle">Rank history</h2></div>
-                </div>
+            <details class="rank-history-detail"><summary>Rank history by manager</summary>
+                
                 <div class="chart-panel">
                     <p class="rank-guide">Each line tracks one manager across the season. All panels use the same scale, with first place at the top.</p><div id="rankGrid" class="rank-grid"></div>
                 </div>
-            </section>
+            </details>
 
-            <section class="chart-section-zoomed" aria-labelledby="packTitle">
-                <div class="section-heading editorial-heading">
-                    <div><h2 id="packTitle">The pack</h2><p class="section-description">A closer view of picks near the middle of the standings.</p></div>
-                    <div id="packSummary" class="pack-summary" aria-live="polite"></div>
-                </div>
-                <div id="packRace" class="pack-race" aria-live="polite"><div class="loading">Loading pack data…</div></div>
-            </section>
+            
 
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
                 <div class="section-heading editorial-heading"><div><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
@@ -118,7 +111,7 @@
                         <div id="indexes" class="indexes"><div class="loading">Loading market data…</div></div>
                     </div>
                     <div class="stats-section">
-                        <h3>Field summary</h3>
+                        <h3>Weekly movers</h3>
                         <div id="statsGrid" class="stats-board"><div class="loading">Loading stats…</div></div>
                     </div>
                 </div>
