@@ -15,17 +15,16 @@ let raceMode = 'overview';
 
 // Theme Management
 function initTheme() {
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    updateThemeIcon(savedTheme);
+    let savedTheme;
+    try { savedTheme = localStorage.getItem('theme'); } catch { /* Storage can be disabled. */ }
+    applyTheme(savedTheme === 'light' ? 'light' : 'dark');
 }
 
 function toggleTheme() {
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const currentTheme = document.documentElement.dataset.theme;
     const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-    updateThemeIcon(newTheme);
+    applyTheme(newTheme);
+    try { localStorage.setItem('theme', newTheme); } catch { /* Switch still works without storage. */ }
     
     // Re-render chart with new theme colors if chart exists
     if (performanceChart && window.lastChartData && window.lastLeaderboardData) {
@@ -33,9 +32,10 @@ function toggleTheme() {
     }
 }
 
-function updateThemeIcon(theme) {
-    // Icon updates are handled by CSS based on data-theme attribute
-    // No JavaScript needed for icon updates
+function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#101114' : '#e9ebed');
+    document.getElementById('themeToggle')?.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
 }
 
 // Initialize theme on page load
@@ -1373,7 +1373,7 @@ function renderChart(chartData, currentData) {
         return { x, rawReturn, y: scaleReturn(rawReturn) };
     });
     const medianColor = currentTheme === 'dark' ? '#afbdd0' : '#657489';
-    const leadColor = currentTheme === 'dark' ? '#8ae6b1' : '#087651';
+    const leadColor = getComputedStyle(document.documentElement).getPropertyValue('--color-positive').trim();
     const median = { label: 'Field median', data: medianPoints, borderColor: medianColor,
         backgroundColor: medianColor, borderDash: [5,4], pointRadius: 0, borderWidth: 2 };
     headline.innerHTML = `<div><span><i class="lead-mark"></i>${escapeHtml(leader.symbol)} · leader</span><strong>${formatSignedPercentValue(lastReturn(leader))}</strong></div>
