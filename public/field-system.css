@@ -188,7 +188,7 @@ body { font-family: var(--field-sans); }
     text-transform: none;
 }
 .return-wheel-ticker, .return-wheel-center, .return-wheel-subtitle { font-family: var(--field-mono); }
-.return-spread-gap > strong, .return-spread-table td, .index-symbol { font-family: var(--field-mono); }
+.return-spread-table td, .index-symbol { font-family: var(--field-mono); }
 .index-item { background: var(--bg-tertiary); }
 .site-footer { font-family: var(--field-mono); }
 @media (min-width: 761px) and (max-width: 900px) {

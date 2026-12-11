@@ -1566,9 +1566,8 @@ function renderReturnSpread(data) {
 
     const board = picks.map(pick => `<tr><th scope="row">${escapeHtml(pick.symbol)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
     const spread = picks.length > 1
-        ? `<strong>${(first.changePercent - last.changePercent).toFixed(1)} <small>pts</small></strong>
-           <span>from ${escapeHtml(first.symbol)} to ${escapeHtml(last.symbol)}</span>`
-        : '<span>Only one pick has a YTD return so far.</span>';
+        ? `${escapeHtml(first.symbol)} and ${escapeHtml(last.symbol)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
+        : 'Only one pick has a YTD return so far.';
 
     container.innerHTML = `
         <figure class="return-wheel">
@@ -1582,12 +1581,12 @@ function renderReturnSpread(data) {
                 <text class="return-wheel-center" x="290" y="285">YTD</text>
                 <text class="return-wheel-subtitle" x="290" y="307">RETURNS</text>
             </svg>
-            <figcaption><span class="return-wheel-legend"><i class="gain"></i> Gains out</span>
+            <figcaption><span class="return-wheel-summary">${spread}</span>
+                <span class="return-wheel-legend"><i class="gain"></i> Gains out</span>
                 <span class="return-wheel-legend"><i class="loss"></i> Losses in</span>
                 <span class="return-wheel-legend"><i class="zero"></i> 0% line</span></figcaption>
         </figure>
         <div class="return-spread-details">
-            <div class="return-spread-gap">${spread}</div>
             <div class="return-spread-table-wrap" tabindex="0" role="region" aria-label="Exact YTD returns">
                 <table class="return-spread-table">
                     <caption class="return-spread-sr">Exact YTD returns, highest to lowest</caption>
