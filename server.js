@@ -1,3 +1,4 @@
+const season = require('./public/season');
 const express = require('express');
 const YahooFinance = require('yahoo-finance2').default;
 const yahooFinance = new YahooFinance();
@@ -90,7 +91,7 @@ app.get('/api/stocks/monthly', async (req, res) => {
         const today = new Date();
         const todayEnd = new Date(today);
         todayEnd.setHours(23, 59, 59, 999);
-        const firstTradingDay = new Date(2026, 0, 2); // Jan 2, 2026
+        const firstTradingDay = season.firstTradingDay();
 
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const currentMonth = today.getMonth();
@@ -259,7 +260,6 @@ app.get('/api/indexes', async (req, res) => {
                 
                 // Detailed logging for debugging
                 console.log(`\n=== ${index.symbol} (${index.name}) YTD Calculation ===`);
-                console.log(`Baseline Date: Dec 31, 2025 (or last trading day of 2025)`);
                 console.log(`Baseline Price: ${baselinePrice}`);
                 console.log(`Current Price: ${currentPrice}`);
                 console.log(`Previous Close: ${previousClose}`);

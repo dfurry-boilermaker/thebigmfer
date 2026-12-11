@@ -1,3 +1,4 @@
+const season = require('../public/season');
 // Shared utility functions for Vercel API routes
 const path = require('path');
 const fs = require('fs');
@@ -37,11 +38,11 @@ let stockDataCache = {
 
 // Cache key constants
 const CACHE_KEYS = {
-    CURRENT: 'stock:current',
-    MONTHLY: 'stock:monthly',
-    LAST_UPDATE: 'stock:lastUpdate',
-    MARKET_WAS_OPEN: 'stock:marketWasOpen',
-    BASELINE_PRICES: 'stock:baselinePrices' // Dec 31, 2025 prices (never change)
+    CURRENT: `stock:${season.year}:current`,
+    MONTHLY: `stock:${season.year}:monthly`,
+    LAST_UPDATE: `stock:${season.year}:lastUpdate`,
+    MARKET_WAS_OPEN: `stock:${season.year}:marketWasOpen`,
+    BASELINE_PRICES: `stock:${season.year}:baselinePrices` // Dec 31, 2025 prices (never change)
 };
 
 // Get cached stock data from Vercel Edge Config
@@ -145,40 +146,7 @@ function isTradingDay(date) {
     const etString = date.toLocaleString('en-US', { timeZone: 'America/New_York' });
     const et = new Date(etString);
     
-    const day = et.getDay(); // 0 = Sunday, 6 = Saturday
-    
-    // Exclude weekends
-    if (day === 0 || day === 6) {
-        return false;
-    }
-    
-    // Check if it's a market holiday in 2026
-    const year = et.getFullYear();
-    const month = et.getMonth();
-    const dayOfMonth = et.getDate();
-    
-    // 2026 US Market Holidays (NYSE/NASDAQ)
-    const holidays2026 = [
-        { month: 0, day: 1 },   // New Year's Day (Jan 1)
-        { month: 0, day: 19 },  // Martin Luther King Jr. Day (Jan 19 - 3rd Monday)
-        { month: 1, day: 16 },  // Presidents' Day (Feb 16 - 3rd Monday)
-        { month: 3, day: 3 },   // Good Friday (Apr 3)
-        { month: 4, day: 25 },  // Memorial Day (May 25 - last Monday)
-        { month: 6, day: 3 },   // Independence Day (Jul 3 - observed, since Jul 4 is Saturday)
-        { month: 8, day: 7 },   // Labor Day (Sep 7 - 1st Monday)
-        { month: 10, day: 11 }, // Veterans Day (Nov 11)
-        { month: 10, day: 26 }, // Thanksgiving (Nov 26 - 4th Thursday)
-        { month: 11, day: 25 }  // Christmas (Dec 25)
-    ];
-    
-    // Check if date matches any holiday
-    for (const holiday of holidays2026) {
-        if (holiday.month === month && holiday.day === dayOfMonth) {
-            return false;
-        }
-    }
-    
-    return true;
+    return season.isTradingDay(et);
 }
 
 function isDuringMarketHours(date) {
@@ -186,13 +154,8 @@ function isDuringMarketHours(date) {
     const etString = date.toLocaleString('en-US', { timeZone: 'America/New_York' });
     const et = new Date(etString);
     
-    const day = et.getDay(); // 0 = Sunday, 6 = Saturday
-    
-    // Market is closed on weekends
-    if (day === 0 || day === 6) {
-        return false;
-    }
-    
+    if (!season.isTradingDay(et)) return false;
+
     const hour = et.getHours();
     const minute = et.getMinutes();
     const time = hour * 60 + minute; // Time in minutes since midnight
@@ -316,17 +279,15 @@ async function getHistoricalPrice(symbol, targetDate) {
 
         if (chartData && chartData.quotes && chartData.quotes.length > 0) {
             // Find the quote closest to but not after the target date
-            const targetMs = new Date(targetDate).getTime();
+            const nextDay = Date.parse(targetDate) + 86400000;
             let bestQuote = null;
             for (const quote of chartData.quotes) {
                 const quoteDate = quote.date instanceof Date ? quote.date : new Date(quote.date);
-                if (quoteDate.getTime() <= targetMs && quote.close !== null) {
+                if (quoteDate.getTime() < nextDay && Number.isFinite(quote.close) && (!bestQuote || quoteDate > new Date(bestQuote.date))) {
                     bestQuote = quote;
                 }
             }
-            // Fallback: use the first available close price
-            const firstValid = chartData.quotes.find(q => q.close !== null);
-            const price = bestQuote ? bestQuote.close : (firstValid ? firstValid.close : null);
+            const price = bestQuote?.close ?? null;
             if (isPastDate && price !== null) {
                 historicalPriceCache.set(cacheKey, price);
             }
@@ -353,7 +314,7 @@ async function getBaselinePrices(symbols) {
     }
     
     // Fetch baseline prices if not cached
-    const baselineDate = '2025-12-31';
+    const baselineDate = `${season.year - 1}-12-31`;
     const baselinePromises = symbols.map(symbol => 
         getHistoricalPrice(symbol, baselineDate)
     );
@@ -388,7 +349,7 @@ async function getDividendPayments(symbol) {
 
     try {
         const result = await yahooFinance.chart(symbol, {
-            period1: '2026-01-01',
+            period1: `${season.year}-01-01`,
             period2: Math.floor(Date.now() / 1000),
             interval: '1d',
             events: 'div'
@@ -397,7 +358,7 @@ async function getDividendPayments(symbol) {
         // chart() may return dividends as an array or keyed by timestamp
         const rawDividends = result?.events?.dividends;
         const dividends = Array.isArray(rawDividends) ? rawDividends : Object.values(rawDividends || {});
-        const yearStart = new Date(2026, 0, 1);
+        const yearStart = new Date(season.year, 0, 1);
 
         const payments = dividends
             .filter(div => div && typeof div.amount === 'number' && new Date(div.date) >= yearStart)
@@ -492,7 +453,7 @@ async function computeManagerResult(manager, quote, baselinePrice) {
         change1d = ((currentPrice - baselinePrice) / baselinePrice) * 100;
     }
 
-    const yearStart = new Date(2026, 0, 1);
+    const yearStart = new Date(season.year, 0, 1);
     const today = new Date();
     const daysSinceStart = Math.floor((today - yearStart) / (1000 * 60 * 60 * 24));
 

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#f8f8f6">
-    <meta name="description" content="The 2026 stock picking competition. Follow the standings, the race, and every manager's pick.">
-    <title>The Big MFer — 2026 Stock Competition</title>
+    <meta name="description" content="The annual stock picking competition. Follow the standings, the race, and every manager's pick.">
+    <title>The Big MFer — Stock Competition</title>
     <link rel="icon" type="image/webp" href="bull.logo.webp">
     <link rel="apple-touch-icon" href="bull.logo.webp">
     <link rel="stylesheet" href="styles.css">
@@ -38,7 +38,7 @@
         <main id="top" class="main-content">
             <section class="hero-section" aria-labelledby="heroTitle">
                 <div class="hero-copy">
-                    <span class="eyebrow">THE BIG MFER / 2026</span>
+                    <span class="eyebrow">SEASON <span data-year></span></span>
                     <h1 id="heroTitle">Stock competition</h1>
                     <p>Year-to-date performance for every pick.</p>
                 </div>
@@ -65,12 +65,7 @@
                     </div>
                     <div class="chart-panel">
                         <div class="chart-toolbar">
-                            <p id="chartViewDescription">Picks outside the top two</p>
-                            <div class="chart-view-tabs" role="group" aria-label="Chart view">
-                                <button class="chart-view-tab" type="button" data-chart-view="all" aria-pressed="false">All picks</button>
-                                <button class="chart-view-tab" type="button" data-chart-view="leaders" aria-pressed="false">Leaders</button>
-                                <button class="chart-view-tab active" type="button" data-chart-view="field" aria-pressed="true">The field</button>
-                            </div>
+                            <label>Show picks <select id="performanceGroup"></select></label>
                         </div>
                         <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
                     </div>
@@ -80,6 +75,8 @@
                     <div class="section-heading editorial-heading standings-heading">
                         <div><h2 id="standingsTitle">Standings</h2></div>
                     </div>
+                    <label class="standing-search">Find a pick <input type="search" id="pickSearch" placeholder="Manager or ticker"></label>
+                    <p id="searchStatus" role="status" hidden></p>
                     <p class="standings-hint">Select a row to read the manager’s thesis.</p>
                     <div id="leaderboard" class="leaderboard" aria-live="polite"><div class="loading">Loading the standings…</div></div>
                 </section>
@@ -90,6 +87,7 @@
                     <div><h2 id="rankRaceTitle">Rank history</h2></div>
                 </div>
                 <div class="chart-panel">
+                    <div class="chart-toolbar"><label>Show picks <select id="rankGroup"></select></label></div>
                     <div class="chart-container chart-container-bump"><canvas id="bumpChart" role="img" aria-label="How the managers' ranks have changed during the season"></canvas></div>
                 </div>
             </section>
@@ -121,8 +119,9 @@
                 <div id="dividends" class="dividends"><div class="loading">Loading dividend data…</div></div>
             </section>
         </main>
-        <footer class="site-footer"><span>THE BIG MFER · 2026 SEASON</span><span>For bragging rights, not investment advice.</span></footer>
+        <footer class="site-footer"><span>THE BIG MFER · <span data-year></span> SEASON</span><span>For bragging rights, not investment advice.</span></footer>
     </div>
+    <script src="season.js"></script>
     <script src="app.js"></script>
 </body>
 </html>
