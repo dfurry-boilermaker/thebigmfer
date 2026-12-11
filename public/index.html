@@ -50,6 +50,28 @@
                 </div>
             </section>
 
+            <div class="dashboard-grid">
+                <section id="race" class="chart-section" aria-labelledby="raceTitle">
+                    <div class="section-heading editorial-heading race-heading">
+                        <div><h2 id="raceTitle">Performance</h2></div>
+                    </div>
+                    <div class="chart-panel">
+                        <div class="race-toolbar"><div class="race-modes" role="group" aria-label="Performance chart view"><button type="button" data-mode="overview" aria-pressed="true">Overview</button><button type="button" data-mode="all" aria-pressed="false">All picks</button></div></div>
+                        <div class="race-numbers" id="raceLead" aria-live="polite"></div>
+                        <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
+                        <p id="raceScale" class="race-scale"></p><div id="performanceKey" class="performance-key" role="group" aria-label="Highlight a pick"></div>
+                    </div>
+                </section>
+
+                <section id="standings" class="leaderboard-section" aria-labelledby="standingsTitle">
+                    <div class="section-heading editorial-heading standings-heading">
+                        <div><h2 id="standingsTitle">Standings</h2></div>
+                    </div>
+                    <p class="standings-hint">Select a row to read the manager’s thesis.</p>
+                    <div id="leaderboard" class="leaderboard" aria-live="polite"><div class="loading">Loading the standings…</div></div>
+                </section>
+            </div>
+
             <section id="weeklyRecap" class="week-brief" aria-labelledby="weekBriefTitle" hidden>
                 <header class="week-brief-heading">
                     <h2 id="weekBriefTitle">This Week</h2>
@@ -75,28 +97,6 @@
                 <p id="draftStatus" role="status">Loading claims…</p>
                 <div id="draftList"></div>
             </section>
-
-            <div class="dashboard-grid">
-                <section id="race" class="chart-section" aria-labelledby="raceTitle">
-                    <div class="section-heading editorial-heading race-heading">
-                        <div><h2 id="raceTitle">Performance</h2></div>
-                    </div>
-                    <div class="chart-panel">
-                        <div class="race-toolbar"><div class="race-modes" role="group" aria-label="Performance chart view"><button type="button" data-mode="overview" aria-pressed="true">Overview</button><button type="button" data-mode="all" aria-pressed="false">All picks</button></div></div>
-                        <div class="race-numbers" id="raceLead" aria-live="polite"></div>
-                        <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
-                        <p id="raceScale" class="race-scale"></p><div id="performanceKey" class="performance-key" role="group" aria-label="Highlight a pick"></div>
-                    </div>
-                </section>
-
-                <section id="standings" class="leaderboard-section" aria-labelledby="standingsTitle">
-                    <div class="section-heading editorial-heading standings-heading">
-                        <div><h2 id="standingsTitle">Standings</h2></div>
-                    </div>
-                    <p class="standings-hint">Select a row to read the manager’s thesis.</p>
-                    <div id="leaderboard" class="leaderboard" aria-live="polite"><div class="loading">Loading the standings…</div></div>
-                </section>
-            </div>
 
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
                 <div class="section-heading editorial-heading"><div><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
