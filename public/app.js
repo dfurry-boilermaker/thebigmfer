@@ -11,6 +11,7 @@ function pickColor(index, theme) {
 }
 
 let focusedPick = null;
+let raceMode = 'overview';
 
 function filterStandings() {
     const query = document.getElementById('pickSearch').value.trim().toLowerCase();
@@ -42,7 +43,6 @@ function toggleTheme() {
     // Re-render chart with new theme colors if chart exists
     if (performanceChart && window.lastChartData && window.lastLeaderboardData) {
         renderChart(window.lastChartData, window.lastLeaderboardData);
-        renderZoomedChart(window.lastChartData, window.lastLeaderboardData);
         renderBumpChart(window.lastChartData, window.lastLeaderboardData);
         renderStats(window.lastChartData, window.lastLeaderboardData);
     }
@@ -63,6 +63,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
     document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
     document.getElementById('pickSearch').addEventListener('input', filterStandings);
+    document.querySelector('.race-modes').addEventListener('click', event => {
+        const mode = event.target.closest('button')?.dataset.mode;
+        if (!mode || mode === raceMode) return;
+        raceMode = mode;
+        document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
+        if (window.lastChartData) renderChart(window.lastChartData, window.lastLeaderboardData);
+    });
     document.getElementById('performanceKey').addEventListener('click', event => {
         const button = event.target.closest('button[data-pick]');
         if (!button || !performanceChart) return;
@@ -827,7 +834,6 @@ async function loadChart() {
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
-            renderZoomedChart(cachedChartData, cachedCurrentData);
             renderBumpChart(cachedChartData, cachedCurrentData);
             renderLeaderboard(cachedCurrentData);
             renderStats(cachedChartData, cachedCurrentData);
@@ -851,7 +857,6 @@ async function loadChart() {
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
-            renderZoomedChart(cachedChartData, cachedCurrentData);
             renderBumpChart(cachedChartData, cachedCurrentData);
             renderLeaderboard(cachedCurrentData);
             renderStats(cachedChartData, cachedCurrentData);
@@ -906,7 +911,6 @@ async function fetchChartData() {
     // Render the charts
     updateDramaContext(chartData, currentData);
     renderChart(chartData, currentData);
-    renderZoomedChart(chartData, currentData);
     renderBumpChart(chartData, currentData);
     renderLeaderboard(currentData);
     renderStats(chartData, currentData);
@@ -933,7 +937,6 @@ async function fetchChartInBackground() {
                 window.lastLeaderboardData = currentData;
                 updateDramaContext(chartData, currentData);
                 renderChart(chartData, currentData);
-                renderZoomedChart(chartData, currentData);
                 renderBumpChart(chartData, currentData);
                 renderLeaderboard(currentData);
                 renderStats(chartData, currentData);
@@ -1374,12 +1377,37 @@ function renderChart(chartData, currentData) {
     }
     const lastReturn = series => series.data[series.data.length - 1].rawReturn;
     const ranked = [...datasets].sort((a, b) => lastReturn(b) - lastReturn(a));
-    const [leader, second] = ranked;
-    headline.textContent = second
-        ? leader.symbol + ' ' + formatSignedPercentValue(lastReturn(leader)) + '  ·  ' +
-          (lastReturn(leader) - lastReturn(second)).toFixed(1) + ' percentage points ahead of ' + second.symbol
-        : leader.symbol + ' ' + formatSignedPercentValue(lastReturn(leader));
-    for (const series of ranked) {
+    const leader = ranked[0];
+    const overview = raceMode === 'overview';
+    const scaleReturn = raw => overview ? raw : Math.asinh(raw / 20);
+    // Calculate the daily median from the picks with a reported observation that session.
+    const sessions = new Map();
+    for (const line of datasets) {
+        for (const point of line.data) {
+            if (!sessions.has(point.x)) sessions.set(point.x, []);
+            sessions.get(point.x).push(point.rawReturn);
+            point.y = scaleReturn(point.rawReturn);
+        }
+    }
+    const medianPoints = [...sessions.entries()].sort((a,b) => a[0] - b[0]).map(([x, values]) => {
+        values.sort((a,b) => a - b);
+        const middle = Math.floor(values.length / 2);
+        const rawReturn = (values[middle] + values[Math.floor((values.length - 1) / 2)]) / 2;
+        return { x, rawReturn, y: scaleReturn(rawReturn) };
+    });
+    const medianColor = currentTheme === 'dark' ? '#afbdd0' : '#657489';
+    const leadColor = currentTheme === 'dark' ? '#8ae6b1' : '#087651';
+    const median = { label: 'Field median', data: medianPoints, borderColor: medianColor,
+        backgroundColor: medianColor, borderDash: [5,4], pointRadius: 0, borderWidth: 2 };
+    headline.innerHTML = `<div><span><i class="lead-mark"></i>${escapeHtml(leader.symbol)} · leader</span><strong>${formatSignedPercentValue(lastReturn(leader))}</strong></div>
+        <div><span><i class="median-mark"></i>Field median</span><strong>${formatSignedPercentValue(lastReturn(median))}</strong></div>`;
+    document.getElementById('raceScale').textContent = overview ? 'YTD return · Linear scale' : 'YTD return · Compressed scale · Tap a ticker to trace its line';
+    key.hidden = overview;
+    leader.color = leadColor;
+    leader.borderColor = leadColor;
+    leader.backgroundColor = leadColor;
+    leader.borderWidth = 2.5;
+    for (const series of overview ? [] : ranked) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.pick = series.manager;
@@ -1392,7 +1420,7 @@ function renderChart(chartData, currentData) {
     if (!datasets.some(series => series.manager === focusedPick)) focusedPick = null;
     const axisColor = currentTheme === 'dark' ? '#acb9bd' : '#56656a';
     performanceChart = new Chart(ctx, {
-        type: 'line', data: { datasets },
+        type: 'line', data: { datasets: overview ? [leader, median] : [...datasets, median] },
         options: {
             animation: false, responsive: true, maintainAspectRatio: false,
             interaction: { intersect: false, mode: 'nearest' },
@@ -1409,6 +1437,7 @@ function renderChart(chartData, currentData) {
                 },
                 y: { beginAtZero: true,
                     afterBuildTicks(axis) {
+                        if (overview) return;
                         // Use round return values, with progressively larger intervals in the tails.
                         const levels = [0, 1, 2, 5];
                         for (let step = 10; step < 1e8; step *= 10) {
@@ -1425,7 +1454,7 @@ function renderChart(chartData, currentData) {
                             return true;
                         });
                     },
-                    ticks: { color: axisColor, callback: value => Math.round(20 * Math.sinh(value)) + '%' },
+                    ticks: { color: axisColor, maxTicksLimit: isMobile ? 6 : 9, callback: value => (overview ? Number(value.toFixed(2)) : Math.round(20 * Math.sinh(value))) + '%' },
                     grid: { color: tick => tick.tick.value === 0 ? axisColor : 'rgba(128,128,128,.14)' }
                 }
             },
@@ -1435,7 +1464,7 @@ function renderChart(chartData, currentData) {
             } } }
         }
     });
-    emphasizePick();
+    if (!overview) emphasizePick();
 }
 
 function emphasizePick() {
@@ -1443,8 +1472,9 @@ function emphasizePick() {
     const leader = document.getElementById('performanceKey').firstElementChild?.dataset.pick;
     const primary = focusedPick ?? leader;
     for (const line of series) {
+        if (!line.manager) continue;
         const highlighted = line.manager === primary;
-        line.borderColor = focusedPick && !highlighted ? line.color.replace('hsl(', 'hsla(').replace(')', ', 0.28)') : line.color;
+        line.borderColor = focusedPick && !highlighted ? 'rgba(128,142,151,.32)' : line.color;
         line.borderWidth = highlighted ? 3 : 1.25;
         line.order = highlighted ? 0 : 1;
     }
@@ -1458,122 +1488,6 @@ function formatSignedPercentValue(value, decimals = 1) {
     const number = Number(value);
     return `${number >= 0 ? '+' : ''}${number.toFixed(decimals)}%`;
 }
-
-function renderPackSummary(stocksInRange, ytdMap) {
-    const summary = document.getElementById('packSummary');
-    if (!summary) return;
-
-    if (!stocksInRange || stocksInRange.length === 0) {
-        summary.innerHTML = `
-            <span class="pack-pill muted">Waiting for ranked picks</span>
-        `;
-        return;
-    }
-
-    const sortedPack = [...stocksInRange].sort((a, b) => (ytdMap[b.symbol] || 0) - (ytdMap[a.symbol] || 0));
-    const leader = sortedPack[0];
-    const trailer = sortedPack[sortedPack.length - 1];
-    const spread = (ytdMap[leader.symbol] || 0) - (ytdMap[trailer.symbol] || 0);
-
-    summary.innerHTML = `
-        <span class="pack-pill">${stocksInRange.length} in view</span>
-        <span class="pack-pill">Pack lead: ${escapeHtml(leader.name)} ${formatSignedPercentValue(ytdMap[leader.symbol])}</span>
-        <span class="pack-pill">Spread: ${spread.toFixed(1)} pct pts</span>
-    `;
-}
-
-
-function getRecentSeries(stock, ytdMap) {
-    const data = Array.isArray(stock.data) ? [...stock.data] : [];
-    const timestamps = Array.isArray(stock.timestamps) ? stock.timestamps : [];
-    const todayTimestamp = Date.now();
-
-    const values = data.filter((_, index) => !timestamps[index] || timestamps[index] <= todayTimestamp);
-    if (values.length > 0 && ytdMap[stock.symbol] !== undefined) {
-        values[values.length - 1] = ytdMap[stock.symbol];
-    }
-    return values;
-}
-
-function renderPackRace(stocksInRange, ytdMap, currentData, chartData, currentTheme) {
-    const container = document.getElementById('packRace');
-    if (!container) return;
-
-    if (!stocksInRange || stocksInRange.length === 0) {
-        container.innerHTML = `<div class="empty-state"><p>No managers are currently inside the middle-pack range.</p></div>`;
-        return;
-    }
-
-    const overallRanks = {};
-    if (currentData && Array.isArray(currentData)) {
-        [...currentData]
-            .filter(stock => stock.changePercent !== null && stock.changePercent !== undefined)
-            .sort((a, b) => b.changePercent - a.changePercent)
-            .forEach((stock, index) => {
-                overallRanks[stock.symbol] = index + 1;
-            });
-    }
-
-    const sortedPack = [...stocksInRange].sort((a, b) => (ytdMap[b.symbol] || 0) - (ytdMap[a.symbol] || 0));
-    const packLeadYtd = ytdMap[sortedPack[0].symbol] || 0;
-    const packYtdValues = sortedPack.map(stock => ytdMap[stock.symbol]).filter(value => value !== undefined);
-    const packMin = Math.min(...packYtdValues);
-    const packMax = Math.max(...packYtdValues);
-    const packRange = Math.max(packMax - packMin, 1);
-
-    const rows = sortedPack.map((stock, index) => {
-        const ytd = ytdMap[stock.symbol];
-        const gapToLead = ytd - packLeadYtd;
-        const overallRank = overallRanks[stock.symbol] ? `#${overallRanks[stock.symbol]}` : '-';
-        const originalIndex = chartData.data.findIndex(item => item.symbol === stock.symbol);
-        const color = pickColor(originalIndex, currentTheme);
-        const series = getRecentSeries(stock, ytdMap);
-        const recentMove = series.length > 1 ? series[series.length - 1] - series[series.length - 2] : null;
-        const position = ((ytd - packMin) / packRange) * 100;
-
-        return `
-            <div class="pack-ladder-row ${index === 0 ? 'pack-leader' : ''}">
-                <div class="pack-ladder-identity">
-                    <span class="pack-ladder-color" style="background: ${color};"></span>
-                    <span class="pack-ladder-rank">${overallRank}</span>
-                    <span class="pack-ladder-name-wrap">
-                        <span class="pack-name">${escapeHtml(stock.name)}</span>
-                        <span class="pack-symbol">${escapeHtml(stock.symbol)}</span>
-                    </span>
-                </div>
-                <div class="pack-ladder-track" title="${escapeHtml(stock.name)} ${formatSignedPercentValue(ytd)}">
-                    <span class="pack-ladder-dot" style="left: ${position.toFixed(1)}%; background: ${color};"></span>
-                </div>
-                <div class="pack-ladder-values">
-                    <span class="pack-ladder-ytd ${ytd >= 0 ? 'positive' : 'negative'}">${formatSignedPercentValue(ytd)}</span>
-                    <span class="pack-ladder-gap">${index === 0 ? 'Lead' : `${gapToLead.toFixed(1)} pct pts`}</span>
-                    <span class="pack-ladder-recent ${recentMove === null ? 'no-data' : recentMove >= 0 ? 'positive' : 'negative'}">${recentMove === null ? '-' : formatSignedPercentValue(recentMove)}</span>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    container.innerHTML = `
-        <div class="pack-ladder">
-            <div class="pack-ladder-header">
-                <span class="pack-ladder-heading-label">Manager</span>
-                <span></span>
-                <div class="pack-ladder-value-headings">
-                    <span>YTD</span>
-                    <span>vs Lead</span>
-                    <span>Recent</span>
-                </div>
-            </div>
-            <div class="pack-ladder-list">
-                ${rows}
-            </div>
-        </div>
-    `;
-}
-
-// Rank bump chart: y-axis is rank (1 = leader), one line per manager.
-// Normalizes away the outliers so every overtake is equally visible.
-
 
 function renderBumpChart(chartData, currentData) {
     const grid = document.getElementById('rankGrid');
@@ -1645,230 +1559,24 @@ function renderBumpChart(chartData, currentData) {
     grid.innerHTML = cards.map(card => card.html).join('');
 }
 
-function renderZoomedChart(chartData, currentData) {
-    if (!chartData || !chartData.data || chartData.data.length === 0) return;
-
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-
-    const ytdMap = {};
-    if (currentData && Array.isArray(currentData)) {
-        currentData.forEach(stock => { ytdMap[stock.symbol] = stock.changePercent; });
-    }
-
-
-    const ranked = chartData.data.filter(stock => Number.isFinite(ytdMap[stock.symbol]))
-        .sort((a, b) => ytdMap[b.symbol] - ytdMap[a.symbol]);
-    const start = Math.max(0, Math.floor((ranked.length - 6) / 2));
-    const stocksInRange = ranked.slice(start, start + 6);
-    renderPackSummary(stocksInRange, ytdMap);
-    renderPackRace(stocksInRange, ytdMap, currentData, chartData, currentTheme);
-}
-
-// Render statistics section
 function renderStats(chartData, currentData) {
     const grid = document.getElementById('statsGrid');
-    if (!grid || !currentData || !Array.isArray(currentData) || currentData.length === 0) return;
-
-    const validStocks = [...currentData]
-        .filter(s => s.changePercent !== null && s.changePercent !== undefined)
-        .sort((a, b) => b.changePercent - a.changePercent);
-
-    if (validStocks.length === 0) {
-        grid.innerHTML = `<div class="empty-state"><p>No statistics available yet.</p></div>`;
+    if (!grid) return;
+    const moves = (Array.isArray(currentData) ? currentData : [])
+        .filter(pick => Number.isFinite(pick.change1w))
+        .sort((a, b) => Math.abs(b.change1w) - Math.abs(a.change1w))
+        .slice(0, 5);
+    if (!moves.length) {
+        grid.textContent = 'Weekly returns appear once a week of prices is available.';
         return;
     }
-
-    // Calculate group stats
-    const ytdValues = validStocks.map(s => s.changePercent);
-    const avg = ytdValues.reduce((a, b) => a + b, 0) / ytdValues.length;
-    const sortedYtdValues = [...ytdValues].sort((a, b) => a - b);
-    const middleIndex = Math.floor(sortedYtdValues.length / 2);
-    const median = sortedYtdValues.length % 2 === 0
-        ? (sortedYtdValues[middleIndex - 1] + sortedYtdValues[middleIndex]) / 2
-        : sortedYtdValues[middleIndex];
-    const variance = ytdValues.reduce((sum, v) => sum + Math.pow(v - avg, 2), 0) / ytdValues.length;
-    const stdDev = Math.sqrt(variance);
-    const positiveCount = ytdValues.filter(v => v >= 0).length;
-    const aboveAverageCount = ytdValues.filter(v => v >= avg).length;
-    const spyYtd = getBenchmarkYtd('SPY');
-    const aboveSpyCount = spyYtd === null ? null : ytdValues.filter(v => v > spyYtd).length;
-    const leader = validStocks[0];
-    const laggard = validStocks[validStocks.length - 1];
-    const fieldSpread = leader.changePercent - laggard.changePercent;
-    const distributionPadding = Math.max(fieldSpread * 0.06, 2);
-    let distributionMin = laggard.changePercent - distributionPadding;
-    let distributionMax = leader.changePercent + distributionPadding;
-
-    if (!Number.isFinite(distributionMin) || !Number.isFinite(distributionMax) || distributionMax <= distributionMin) {
-        distributionMin = avg - 5;
-        distributionMax = avg + 5;
-    }
-
-    const distributionRange = distributionMax - distributionMin;
-    const safeStdDev = stdDev > 0 ? stdDev : distributionRange / 6;
-    const getDistributionPosition = value => {
-        const position = ((value - distributionMin) / distributionRange) * 100;
-        return Math.min(100, Math.max(0, position));
-    };
-    const getDensity = value => Math.exp(-0.5 * Math.pow((value - avg) / safeStdDev, 2));
-    const getZScore = value => stdDev > 0 ? (value - avg) / stdDev : 0;
-    const formatZScore = value => `${value >= 0 ? '+' : ''}${value.toFixed(1)}`;
-
-    const curvePoints = Array.from({ length: 49 }, (_, index) => {
-        const x = (index / 48) * 100;
-        const value = distributionMin + (distributionRange * index / 48);
-        const y = 78 - (getDensity(value) * 48);
-        return { x, y };
-    });
-    const curvePath = curvePoints
-        .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`)
-        .join(' ');
-    const curveAreaPath = `${curvePath} L 100 84 L 0 84 Z`;
-
-    const laneRightEdges = [];
-    // Use the narrowest supported plot width so nearby dots remain distinct on phones.
-    const dotSeparation = 4;
-
-    const distributionDots = [...validStocks]
-        .sort((a, b) => a.changePercent - b.changePercent)
-        .map(stock => {
-            const x = getDistributionPosition(stock.changePercent);
-            const directionClass = stock.changePercent >= 0 ? 'positive' : 'negative';
-            const zScore = getZScore(stock.changePercent);
-            const zScoreText = formatZScore(zScore);
-            const label = `${stock.symbol}: ${formatSignedPercentValue(stock.changePercent)} YTD, z-score ${zScoreText}`;
-            const dotHalfWidth = 1.2;
-            const dotX = Math.min(100 - dotHalfWidth, Math.max(dotHalfWidth, x));
-            let lane = laneRightEdges.findIndex(right => dotX - right >= dotSeparation);
-            if (lane === -1) lane = laneRightEdges.length;
-            laneRightEdges[lane] = dotX;
-
-            return `
-                <span class="distribution-stock ${directionClass}" style="left: ${dotX.toFixed(2)}%; top: ${28 + lane * 13}px;" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></span>
-            `;
-        }).join('');
-
-    const distributionLegend = [...validStocks]
-        .sort((a, b) => getZScore(b.changePercent) - getZScore(a.changePercent))
-        .map(stock => {
-            const zScore = getZScore(stock.changePercent);
-            const zScoreClass = Math.abs(zScore) >= 1 ? 'uncommon' : 'common';
-            const directionClass = stock.changePercent >= 0 ? 'positive' : 'negative';
-
-            return `
-                <span class="distribution-chip ${directionClass}">
-                    <span class="distribution-chip-symbol">${escapeHtml(stock.symbol)}</span>
-                    <span class="distribution-chip-z ${zScoreClass}">z ${formatZScore(zScore)}</span>
-                    <span class="distribution-chip-return">${formatSignedPercentValue(stock.changePercent)}</span>
-                </span>
-            `;
-        }).join('');
-
-    const avgPosition = getDistributionPosition(avg);
-    const medianPosition = getDistributionPosition(median);
-    const zeroMarker = distributionMin < 0 && distributionMax > 0
-        ? `<span class="distribution-zero" style="left: ${getDistributionPosition(0).toFixed(2)}%;" aria-hidden="true"></span>`
-        : '';
-
-    const leaderDays = dramaContext && dramaContext.daysInLead
-        ? dramaContext.daysInLead[leader.symbol]
-        : null;
-
-    let dramaCardsHtml = '';
-    if (dramaContext && dramaContext.biggestMover) {
-        const mover = dramaContext.biggestMover;
-        dramaCardsHtml += `
-            <div class="summary-card">
-                <span class="summary-label">Largest 7-day move</span>
-                <strong>${escapeHtml(mover.name || mover.symbol)}</strong>
-                <span class="summary-value ${mover.move >= 0 ? 'positive' : 'negative'}">${formatSignedPercentValue(mover.move)} this week</span>
-            </div>
-        `;
-    }
-    if (dramaContext && dramaContext.biggestComeback) {
-        const comeback = dramaContext.biggestComeback;
-        dramaCardsHtml += `
-            <div class="summary-card">
-                <span class="summary-label">Rank gain (7 days)</span>
-                <strong>${escapeHtml(comeback.name || comeback.symbol)}</strong>
-                <span class="summary-note">&#9650;${comeback.rankDelta} place${comeback.rankDelta === 1 ? '' : 's'} this week</span>
-            </div>
-        `;
-    }
-
-    const summaryHtml = `
-        <div class="stats-summary">
-            <div class="summary-card featured">
-                <span class="summary-label">Median return</span>
-                <strong>${formatSignedPercentValue(median)}</strong>
-                <span class="summary-note">Middle of the field</span>
-            </div>
-            <div class="summary-card">
-                <span class="summary-label">Beating SPY</span>
-                <strong>${aboveSpyCount === null ? '—' : aboveSpyCount + '/' + validStocks.length}</strong>
-                <span class="summary-note">${spyYtd === null ? 'Benchmark loading' : 'SPY ' + formatSignedPercentValue(spyYtd)}</span>
-            </div>
-            <div class="summary-card">
-                <span class="summary-label">Average return</span>
-                <strong>${formatSignedPercentValue(avg)}</strong>
-                <span class="summary-note">${aboveAverageCount}/${validStocks.length} above average</span>
-            </div>
-            <div class="summary-card">
-                <span class="summary-label">Field leader</span>
-                <strong>${escapeHtml(leader.name)}</strong>
-                <span class="summary-value positive">${formatSignedPercentValue(leader.changePercent)}</span>
-                ${leaderDays ? `<span class="summary-note">${leaderDays} trading day${leaderDays === 1 ? '' : 's'} in the lead</span>` : ''}
-            </div>
-            <div class="summary-card">
-                <span class="summary-label">Positive picks</span>
-                <strong>${positiveCount}/${validStocks.length}</strong>
-                <span class="summary-note">${Math.round((positiveCount / validStocks.length) * 100)}% of the field</span>
-            </div>
-            <div class="summary-card">
-                <span class="summary-label">Field spread</span>
-                <strong>${fieldSpread.toFixed(1)} pct pts</strong>
-                <span class="summary-note">Leader to laggard</span>
-            </div>
-            <div class="summary-card">
-                <span class="summary-label">Dispersion</span>
-                <strong>${stdDev.toFixed(1)} pct pts</strong>
-                <span class="summary-note">Standard deviation</span>
-            </div>
-            ${dramaCardsHtml}
-        </div>
-    `;
-
-    const distributionHtml = `
-        <div class="stats-distribution">
-            <div class="distribution-header">
-                <div>
-                    <strong>Distribution</strong>
-                    <span>Dots show YTD return. Z-scores are listed below to show distance from the field average.</span>
-                </div>
-                <span class="distribution-range">${formatSignedPercentValue(laggard.changePercent)} to ${formatSignedPercentValue(leader.changePercent)}</span>
-            </div>
-            <div class="distribution-plot" style="min-height: ${58 + laneRightEdges.length * 13}px" role="img" aria-label="YTD return distribution for all competition stocks">
-                <svg class="distribution-curve" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true">
-                    <path class="distribution-area" d="${curveAreaPath}"></path>
-                    <path class="distribution-line" d="${curvePath}"></path>
-                </svg>
-                ${zeroMarker}
-                <span class="distribution-marker distribution-marker-average" style="left: ${avgPosition.toFixed(2)}%;" aria-label="Average return ${formatSignedPercentValue(avg)}"></span>
-                <span class="distribution-marker distribution-marker-median" style="left: ${medianPosition.toFixed(2)}%;" aria-label="Median return ${formatSignedPercentValue(median)}"></span>
-                ${distributionDots}
-            </div>
-            <div class="distribution-axis" aria-hidden="true">
-                <span>${formatSignedPercentValue(distributionMin)}</span>
-                <span>Avg ${formatSignedPercentValue(avg)} / Med ${formatSignedPercentValue(median)}</span>
-                <span>${formatSignedPercentValue(distributionMax)}</span>
-            </div>
-            <details class="pick-details"><summary>Returns and z-scores for all ${validStocks.length} picks</summary><div class="distribution-legend" aria-label="Stock z-scores">
-                ${distributionLegend}
-            </div></details>
-        </div>
-    `;
-
-    grid.innerHTML = summaryHtml + distributionHtml;
+    const largest = Math.max(1, ...moves.map(pick => Math.abs(pick.change1w)));
+    grid.innerHTML = '<p class="moves-caption">Largest price moves over the past 7 days</p>' + moves.map(pick => {
+        const positive = pick.change1w >= 0;
+        return `<div class="move-row"><b>${escapeHtml(pick.symbol)}</b>
+            <span class="move-track" aria-hidden="true"><i class="${positive ? 'gain' : 'loss'}" style="width:${50 * Math.abs(pick.change1w) / largest}%"></i></span>
+            <strong class="${positive ? 'positive' : 'negative'}">${formatSignedPercentValue(pick.change1w)}</strong></div>`;
+    }).join('');
 }
 
 // Check if US stock market is currently open (client-side check)

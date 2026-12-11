@@ -2649,3 +2649,31 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .podium-card > strong { margin-top: auto; font-size: .95rem; }
     .weekly-recap { margin: 0; }
 }
+
+.race-toolbar { padding: 14px 16px 0; }
+.race-modes { display: inline-flex; padding: 3px; gap: 2px; background: var(--bg-tertiary); border-radius: 8px; }
+.race-modes button { padding: 8px 14px; background: transparent; color: var(--text-secondary); border: 0; border-radius: 6px; font: inherit; font-size: .82rem; cursor: pointer; }
+.race-modes button[aria-pressed=true] { background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 1px 3px #0002; font-weight: 650; }
+.race-numbers { display:flex; gap: 26px; padding: 14px 16px; }
+.race-numbers strong,.race-numbers span { display:block; }
+.race-numbers span,.race-scale,.moves-caption { color:var(--text-secondary); font-size:.78rem; }
+.race-numbers strong { font-size:1.3rem; font-variant-numeric:tabular-nums; }
+.race-numbers i { display:inline-block; width:13px; vertical-align:middle; margin-right:5px; }
+.lead-mark { border-top:3px solid #087651; }
+.median-mark { border-top:2px dashed #738299; }
+.race-scale { margin:0; padding:8px 16px 14px; }
+.performance-key[hidden] { display:none; }
+.rank-history-detail { border-block:1px solid var(--border-color); }
+.rank-history-detail summary { padding:14px 0; font-weight:650; cursor:pointer; }
+.move-row { display:grid; grid-template-columns:4rem minmax(0,1fr) 5rem; gap:8px; align-items:center; padding:9px 0; font-size:.85rem; }
+.move-row strong { text-align:right; font-variant-numeric:tabular-nums; }
+.move-track { position:relative; height:14px; background:linear-gradient(to right,transparent calc(50% - 1px),var(--text-tertiary) 50%,transparent calc(50% + 1px)); }
+.move-track i { position:absolute; top:4px; height:6px; border-radius:2px; }
+.move-track .gain { left:50%; background:var(--color-positive); }
+.move-track .loss { right:50%; background:var(--color-negative); }
+@media (max-width:760px) {
+    #race .chart-container { height:260px; min-height:260px; }
+    .race-modes button { min-height:44px; }
+    .performance-key { flex-wrap:nowrap; overflow-x:auto; }
+    .performance-key button { flex:none; min-height:44px; }
+}
