@@ -30,7 +30,6 @@ function toggleTheme() {
     // Re-render chart with new theme colors if chart exists
     if (performanceChart && window.lastChartData && window.lastLeaderboardData) {
         renderChart(window.lastChartData, window.lastLeaderboardData);
-        renderStats(window.lastChartData, window.lastLeaderboardData);
     }
 }
 
@@ -817,7 +816,6 @@ async function loadChart() {
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
             renderLeaderboard(cachedCurrentData);
-            renderStats(cachedChartData, cachedCurrentData);
 
             // Fetch fresh data in background (don't wait for it)
             fetchChartInBackground();
@@ -839,7 +837,6 @@ async function loadChart() {
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
             renderLeaderboard(cachedCurrentData);
-            renderStats(cachedChartData, cachedCurrentData);
         }
     }
 }
@@ -892,7 +889,6 @@ async function fetchChartData() {
     updateDramaContext(chartData, currentData);
     renderChart(chartData, currentData);
     renderLeaderboard(currentData);
-    renderStats(chartData, currentData);
 }
 
 async function fetchChartInBackground() {
@@ -917,7 +913,6 @@ async function fetchChartInBackground() {
                 updateDramaContext(chartData, currentData);
                 renderChart(chartData, currentData);
                 renderLeaderboard(currentData);
-                renderStats(chartData, currentData);
                 
                 console.log('Background refresh: chart and leaderboard data updated');
             }
@@ -1603,26 +1598,6 @@ function renderReturnSpread(data) {
         </div>`;
 }
 
-function renderStats(chartData, currentData) {
-    const grid = document.getElementById('statsGrid');
-    if (!grid) return;
-    const moves = (Array.isArray(currentData) ? currentData : [])
-        .filter(pick => Number.isFinite(pick.change1w))
-        .sort((a, b) => Math.abs(b.change1w) - Math.abs(a.change1w))
-        .slice(0, 5);
-    if (!moves.length) {
-        grid.textContent = 'Weekly returns appear once a week of prices is available.';
-        return;
-    }
-    const largest = Math.max(1, ...moves.map(pick => Math.abs(pick.change1w)));
-    grid.innerHTML = '<p class="moves-caption">Largest price moves over the past 7 days</p>' + moves.map(pick => {
-        const positive = pick.change1w >= 0;
-        return `<div class="move-row"><b>${escapeHtml(pick.symbol)}</b>
-            <span class="move-track" aria-hidden="true"><i class="${positive ? 'gain' : 'loss'}" style="width:${50 * Math.abs(pick.change1w) / largest}%"></i></span>
-            <strong class="${positive ? 'positive' : 'negative'}">${formatSignedPercentValue(pick.change1w)}</strong></div>`;
-    }).join('');
-}
-
 // Check if US stock market is currently open (client-side check)
 function isMarketOpen() {
     const now = new Date();
@@ -1691,9 +1666,6 @@ async function loadIndexes() {
         renderIndexes(data);
         if (window.lastLeaderboardData) {
             renderLeaderboard(window.lastLeaderboardData);
-        }
-        if (window.lastChartData && window.lastLeaderboardData) {
-            renderStats(window.lastChartData, window.lastLeaderboardData);
         }
     } catch (error) {
         console.error('Error loading indexes:', error);
