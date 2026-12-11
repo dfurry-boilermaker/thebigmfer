@@ -2723,10 +2723,9 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 .return-wheel-legend i { display: block; width: 9px; height: 9px; border-radius: 2px; }
 .return-wheel-legend .zero { height: 0; width: 14px; border-top: 2px dashed var(--text-secondary); border-radius: 0; }
 .return-spread-details { min-width: 0; align-self: center; }
-.return-spread-gap { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
-.return-spread-gap > strong { color: var(--text-primary); font-size: clamp(1.6rem, 3vw, 2.3rem); letter-spacing: -.04em; line-height: 1.1; }
-.return-spread-gap small, .return-spread-gap > span, .return-spread-note { color: var(--text-secondary); font-size: .83rem; }
-.return-spread-gap small { letter-spacing: 0; }
+.return-wheel-summary { flex: 0 0 100%; text-align: center; font-size: .82rem; }
+.return-wheel-summary strong { color: var(--text-primary); font-weight: 700; }
+.return-spread-note { color: var(--text-secondary); font-size: .83rem; }
 .return-spread-table-wrap { max-height: 340px; overflow: auto; }
 .return-spread-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .83rem; font-variant-numeric: tabular-nums; }
 .return-spread-table th, .return-spread-table td { padding: 7px 8px; border-bottom: 1px solid var(--border-color); text-align: left; }
