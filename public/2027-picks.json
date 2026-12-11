@@ -1,4 +1,6 @@
 [
   { "manager": "Charlie F", "ticker": "INTC" },
-  { "manager": "Daniel", "ticker": "NBIS" }
+  { "manager": "Daniel", "ticker": "NBIS" },
+  { "manager": "Ben S", "ticker": "GDX" },
+  { "manager": "Adam D", "ticker": "AAPL" }
 ]
