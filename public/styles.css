@@ -299,14 +299,7 @@ section h2 {
     text-align: left;
 }
 
-.chart-section-bump h2 {
-    text-align: left;
-}
 
-.chart-container-bump {
-    height: 440px;
-    min-height: 440px;
-}
 
 .pack-summary {
     display: flex;
@@ -655,7 +648,6 @@ section h2 {
         margin-bottom: 6px;
     }
 
-    .chart-section-bump h2,
     .dividends-section h2 {
         font-size: 0.6875rem;
     }
@@ -2074,7 +2066,6 @@ section h2 {
        (matches .indexes-section h2 and .leaderboard-section h2) */
     .section-heading h2,
     .chart-section-zoomed .section-heading h2,
-    .chart-section-bump h2,
     .dividends-section h2 {
         font-size: 0.625rem;
     }
@@ -2134,12 +2125,6 @@ section h2 {
     vertical-align: 1px;
 }
 
-@media (max-width: 768px) {
-    .chart-container-bump {
-        height: 380px;
-        min-height: 380px;
-    }
-}
 
 /* Dividends section */
 .dividend-list {
@@ -2534,8 +2519,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     font-size: .78rem;
 }
 .weekly-recap-label { padding: 0; color: var(--text-secondary); border: 0; background: transparent; font-size: .78rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
-.chart-container-bump { height: 440px; min-height: 440px; }
-.chart-section-bump .chart-panel { padding: 16px; }
 .leaderboard-item .manager-info { flex-wrap: wrap; }
 .leaderboard-item .race-note { flex-basis: 100%; font-size: .65rem; }
 .leaderboard-item .rank-delta { font-size: .66rem; }
@@ -2544,13 +2527,11 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 .site-footer { font-size: .72rem; font-weight: 400; letter-spacing: 0; }
 @media (max-width: 760px) {
     .weekly-recap { margin: -20px 0 0; }
-    .chart-container-bump { height: 380px; min-height: 380px; }
 }
 @media (max-width: 480px) {
     .weekly-recap { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; }
     .weekly-recap-text { width: 100%; }
     .leaderboard-item .race-note { display: none; }
-    .chart-container-bump { height: 350px; min-height: 350px; }
 }
 
 /* Annual competition scorecard */
@@ -2576,18 +2557,12 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 
 .race-readout, .key-caption, .performance-key { margin: 0; padding: 14px 18px; }
 .race-readout strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.race-readout p, .key-caption, .rank-guide { color: var(--text-secondary); font-size: .81rem; }
+.race-readout p, .key-caption { color: var(--text-secondary); font-size: .81rem; }
 .race-readout p { margin: 4px 0 0; }
 .key-caption { padding-bottom: 0; }
 .performance-key { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
 .performance-key button { padding: 6px 9px; font: inherit; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 3px solid var(--pick-color); border-radius: 4px; cursor: pointer; }
 .performance-key button[aria-pressed="true"] { outline: 2px solid var(--pick-color); }
-.rank-guide { margin: 0 0 12px; }
-.rank-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)); gap: 12px; }
-.rank-trend { min-width: 0; border-top: 1px solid var(--border-color); padding-top: 8px; }
-.rank-trend strong, .rank-trend span { display: block; font-size: .8rem; }
-.rank-trend span { color: var(--text-secondary); overflow-wrap: anywhere; }
-.rank-trend svg { display: block; width: 100%; margin-top: 6px; }
 
 #draft[hidden], #draftLink[hidden] { display: none; }
 #claimCount, #draftStatus { color: var(--text-secondary); font-size: .85rem; }
@@ -2661,8 +2636,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 .median-mark { border-top:2px dashed #738299; }
 .race-scale { margin:0; padding:8px 16px 14px; }
 .performance-key[hidden] { display:none; }
-.rank-history-detail { border-block:1px solid var(--border-color); }
-.rank-history-detail summary { padding:14px 0; font-weight:650; cursor:pointer; }
 .move-row { display:grid; grid-template-columns:4rem minmax(0,1fr) 5rem; gap:8px; align-items:center; padding:9px 0; font-size:.85rem; }
 .move-row strong { text-align:right; font-variant-numeric:tabular-nums; }
 .move-track { position:relative; height:14px; background:linear-gradient(to right,transparent calc(50% - 1px),var(--text-tertiary) 50%,transparent calc(50% + 1px)); }
