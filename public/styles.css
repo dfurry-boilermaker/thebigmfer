@@ -2801,3 +2801,82 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .mobile-race-history polyline { fill: none; stroke: var(--color-positive); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .mobile-race-history circle { fill: var(--color-positive); }
 }
+
+/* Phone scoreboard: rank reads across then down, 30 picks in 15 rows. */
+.compact-standings-key { display: none; }
+@media (max-width: 760px) {
+    #standings .standings-heading { align-items: baseline; gap: 6px 12px; margin-block-end: 7px; flex-wrap: wrap; }
+    #standings .standings-hint { display: none; }
+    #standings .compact-standings-key { display: inline; color: var(--text-secondary); font-size: .66rem; }
+    #standings .leaderboard {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-flow: row;
+        gap: 1px;
+        max-height: none;
+        background: var(--border-color);
+        border: 1px solid var(--border-color);
+        border-radius: 7px;
+        overflow: clip;
+    }
+    #standings .leaderboard > :not(.leaderboard-item) { grid-column: 1 / -1; }
+    #standings .leaderboard-item {
+        grid-template-columns: 16px minmax(0, 1fr) minmax(39px, auto);
+        grid-template-rows: auto auto;
+        column-gap: 4px;
+        row-gap: 0;
+        min-width: 0;
+        min-height: 34px;
+        padding: 2px 5px;
+        border: 0;
+        line-height: 1.15;
+    }
+    #standings .leaderboard-item .rank {
+        grid-column: 1;
+        justify-content: center;
+        width: auto;
+        height: auto;
+        font-size: .61rem;
+    }
+    #standings .leaderboard-item .manager-info {
+        grid-column: 2;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0;
+        min-width: 0;
+    }
+    #standings .leaderboard-item .stock-symbol {
+        font-size: .74rem;
+        letter-spacing: .01em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #standings .leaderboard-item .manager-name {
+        font-size: .63rem;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+    #standings .leaderboard-item :is(.race-note, .rank-delta, .period-label) { display: none; }
+    #standings .leaderboard-item .time-periods.desktop-only { margin: 0; }
+    #standings .leaderboard-item .period-value {
+        font-size: .72rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    #standings .leaderboard-item:focus-visible { outline-offset: -2px; }
+    #standings .leaderboard-item[aria-expanded="true"] {
+        grid-column: 1 / -1;
+        padding: 6px 9px;
+        column-gap: 9px;
+    }
+    #standings .leaderboard-item[aria-expanded="true"] .manager-info {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    #standings .leaderboard-item[aria-expanded="true"] .rank-delta { display: inline; }
+    #standings .leaderboard-item[aria-expanded="true"] .manager-name { white-space: normal; }
+    #standings .leaderboard-item .analysis-content.expanded {
+        grid-column: 2 / -1;
+        max-height: 180px;
+        overflow: auto;
+    }
+}
