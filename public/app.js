@@ -10,24 +10,7 @@ function pickColor(index, theme) {
     return `hsl(${hue}, 67%, ${theme === 'dark' ? '68%' : '36%'})`;
 }
 
-// Group by today's standings while keeping historical ranks relative to the entire field.
-function chartGroup(controlId, series, standings) {
-    const groupSize = 6;
-    const control = document.getElementById(controlId);
-    const order = new Map((standings || []).map((pick, index) => [pick.name, index]));
-    const ranked = [...series].sort((a, b) => (order.get(a.name) ?? Infinity) - (order.get(b.name) ?? Infinity));
-    const previous = control.value;
-    const options = [];
-    for (let i = 0; i < ranked.length; i += groupSize) {
-        options.push(new Option(`Places ${i + 1}–${Math.min(i + groupSize, ranked.length)}`, String(i)));
-    }
-    options.push(new Option('All picks', 'all'));
-    control.replaceChildren(...options);
-    const fallback = ranked.length <= groupSize ? 'all' : '0';
-    control.value = options.some(option => option.value === previous) ? previous : fallback;
-    const picks = control.value === 'all' ? ranked : ranked.slice(Number(control.value), Number(control.value) + groupSize);
-    return new Set(picks.map(pick => pick.name));
-}
+let focusedPick = null;
 
 function filterStandings() {
     const query = document.getElementById('pickSearch').value.trim().toLowerCase();
@@ -80,11 +63,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
     document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
     document.getElementById('pickSearch').addEventListener('input', filterStandings);
-    for (const [id, render] of [['performanceGroup', renderChart], ['rankGroup', renderBumpChart]]) {
-        document.getElementById(id).addEventListener('change', () => {
-            if (window.lastChartData) render(window.lastChartData, window.lastLeaderboardData);
-        });
-    }
+    document.getElementById('performanceKey').addEventListener('click', event => {
+        const button = event.target.closest('button[data-pick]');
+        if (!button || !performanceChart) return;
+        focusedPick = focusedPick === button.dataset.pick ? null : button.dataset.pick;
+        emphasizePick();
+    });
 });
 
 // Load Leaderboard
@@ -1264,8 +1248,6 @@ function renderChart(chartData, currentData) {
         indexToDateLabel.set(idx, `${monthNames[date.getMonth()]} ${date.getDate()}`);
     });
     
-    const visible = chartGroup('performanceGroup', chartData.data, currentData);
-    ctx.parentElement.style.minHeight = Math.max(350, visible.size * 20 + 80) + 'px';
     const datasets = chartData.data.map((stock, index) => {
         // Check for custom color first, then fall back to index-based assignment
         const color = pickColor(index, currentTheme);
@@ -1331,387 +1313,108 @@ function renderChart(chartData, currentData) {
                 yValue = currentYTD;
             }
             
+            if (!Number.isFinite(yValue)) return null;
             return {
                 x: tradingDayIndex,
-                y: yValue
+                rawReturn: yValue,
+                y: Math.asinh(yValue / 20)
             };
         }).filter(point => point !== null); // Remove null entries
         
-        // Calculate adaptive tension based on data density
-        // More data points = smoother lines (lower tension)
-        // Fewer data points = more responsive (higher tension)
-        let adaptiveTension = 0.1; // Default - smoother
-        if (timeData.length > 0) {
-            const indexSpan = timeData[timeData.length - 1].x - timeData[0].x;
-            // Since x is now trading day index, we can estimate data density
-            // Each index represents one trading day
-            const dataPointsPerTradingDay = timeData.length / Math.max(1, indexSpan);
-            
-            // Adjust tension based on data density (lower values = smoother)
-            if (dataPointsPerTradingDay > 6) {
-                // High density (hourly data) - very smooth
-                adaptiveTension = 0.05;
-            } else if (dataPointsPerTradingDay > 1) {
-                // Medium density (daily data) - smooth
-                adaptiveTension = 0.1;
-            } else {
-                // Low density (monthly data) - moderately smooth
-                adaptiveTension = 0.2;
-            }
-        }
-        
         return {
-            label: `${stock.name} (${stock.symbol})`,
-            data: timeData,
-            hidden: !visible.has(stock.name),
-            borderColor: color,
-            backgroundColor: color,
-            borderWidth: isMobile ? 1.5 : 2,
-            fill: false,
-            tension: adaptiveTension,
-            pointRadius: 0,
-            pointHoverRadius: 0,
-            pointBackgroundColor: color,
-            pointBorderColor: '#ffffff',
-            pointBorderWidth: 0,
-            pointHoverBorderWidth: 0
+            label: stock.name + ' · ' + symbol, manager: stock.name, symbol, color,
+            data: timeData, borderColor: color, backgroundColor: color,
+            pointRadius: timeData.length === 1 ? 3 : 0, pointHoverRadius: 4, borderWidth: 1.4
         };
-    });
+    }).filter(series => series.data.length);
 
-    // Filter out datasets with no data first
-    const validDatasets = datasets.filter(d => d.data && d.data.length > 0);
-    
-    if (validDatasets.length === 0) {
-        console.error('All datasets have no data after filtering', {
-            originalDatasetsCount: datasets.length,
-            datasets: datasets.map(d => ({
-                label: d.label,
-                dataLength: d.data ? d.data.length : 0
-            }))
-        });
+    const key = document.getElementById('performanceKey');
+    const headline = document.getElementById('raceLead');
+    key.replaceChildren();
+    if (!datasets.length) {
+        headline.textContent = 'Waiting for price history.';
         return;
     }
-    
-    // First, find the current max trading-day index across all datasets
-    let baseMaxIndex = 0;
-    validDatasets.forEach(dataset => {
-        if (dataset.data && dataset.data.length > 0) {
-            const lastPoint = dataset.data[dataset.data.length - 1];
-            if (lastPoint && lastPoint.x !== null && lastPoint.x !== undefined) {
-                baseMaxIndex = Math.max(baseMaxIndex, lastPoint.x);
-            }
-        }
-    });
-    
-    // Store the actual max index before extension (for x-axis tick generation)
-    const actualMaxIndex = baseMaxIndex;
-    
-    // Extend every line horizontally to a common point slightly to the right
-    const extensionDays = 5; // extend ~5 trading-day units to the right
-    const extendedMaxIndex = baseMaxIndex + extensionDays;
-    validDatasets.forEach(dataset => {
-        if (dataset.data && dataset.data.length > 0) {
-            const lastPoint = dataset.data[dataset.data.length - 1];
-            if (lastPoint && lastPoint.x < extendedMaxIndex) {
-                dataset.data.push({
-                    x: extendedMaxIndex,
-                    y: lastPoint.y
-                });
-            }
-        }
-    });
-    
-    // Calculate min and max trading day indices (for linear scale)
-    // Use actualMaxIndex for x-axis to prevent duplicate labels, but extendedMaxIndex for line rendering
-    let minIndex = 0;
-    let maxIndex = actualMaxIndex; // Use actual data max, not extended max, for x-axis
-    
-    // Validate data before creating chart
-    if (!validDatasets || validDatasets.length === 0) {
-        console.error('No valid datasets to display', {
-            chartData,
-            datasets,
-            currentData
-        });
-        return;
+    const lastReturn = series => series.data[series.data.length - 1].rawReturn;
+    const ranked = [...datasets].sort((a, b) => lastReturn(b) - lastReturn(a));
+    const [leader, second] = ranked;
+    headline.textContent = second
+        ? leader.symbol + ' ' + formatSignedPercentValue(lastReturn(leader)) + '  ·  ' +
+          (lastReturn(leader) - lastReturn(second)).toFixed(1) + ' percentage points ahead of ' + second.symbol
+        : leader.symbol + ' ' + formatSignedPercentValue(lastReturn(leader));
+    for (const series of ranked) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.pick = series.manager;
+        button.style.setProperty('--pick-color', series.color);
+        button.textContent = series.symbol + ' ' + formatSignedPercentValue(lastReturn(series));
+        button.title = series.manager + ' · ' + series.symbol;
+        button.setAttribute('aria-label', 'Highlight ' + button.title);
+        key.append(button);
     }
-    
-    // Use only valid datasets
-    const finalDatasets = validDatasets;
-    
-    console.log('Creating chart with:', {
-        datasetsCount: finalDatasets.length,
-        dataPointsPerDataset: finalDatasets[0]?.data?.length || 0,
-        minIndex: minIndex,
-        maxIndex: maxIndex,
-        datasets: finalDatasets.map(d => ({
-            label: d.label,
-            dataLength: d.data.length,
-            firstPoint: d.data[0],
-            lastPoint: d.data[d.data.length - 1]
-        }))
-    });
-
+    if (!datasets.some(series => series.manager === focusedPick)) focusedPick = null;
+    const axisColor = currentTheme === 'dark' ? '#acb9bd' : '#56656a';
     performanceChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                datasets: finalDatasets
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: {
-                    title: {
-                        display: false,
-                        text: 'YTD Performance',
-                        position: 'top',
-                        align: 'start',
-                        fullSize: true,
-                        color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.5)' : '#999999',
-                        font: {
-                            size: isMobile ? 10 : 11,
-                            weight: '500',
-                            family: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-                        },
-                        padding: {
-                            top: isMobile ? 2 : 4,
-                            bottom: isMobile ? 8 : 10
-                        }
+        type: 'line', data: { datasets },
+        options: {
+            animation: false, responsive: true, maintainAspectRatio: false,
+            interaction: { intersect: false, mode: 'nearest' },
+            scales: {
+                x: { type: 'linear', grid: { display: false },
+                    afterBuildTicks(axis) {
+                        const last = allUniqueTimestamps.length - 1;
+                        const count = Math.min(isMobile ? 4 : 7, last + 1);
+                        axis.ticks = Array.from({ length: count }, (_, i) => ({
+                            value: Math.round(i * last / Math.max(1, count - 1))
+                        }));
                     },
-                    legend: {
-                        display: false
-                    },
-                    tooltip: {
-                        enabled: true
-                    }
+                    ticks: { color: axisColor, maxRotation: 0, callback: value => indexToDateLabel.get(value) || '' }
                 },
-                interaction: {
-                    intersect: false,
-                    mode: 'nearest'
-                },
-                scales: {
-                    y: {
-                        beginAtZero: false,
-                        title: {
-                            display: false
-                        },
-                        ticks: {
-                            callback: function(value) {
-                                const sign = value > 0 ? '+' : '';
-                                return sign + value.toFixed(0) + '%';
-                            },
-                            color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.4)' : '#aaaaaa',
-                            font: {
-                                size: isMobile ? 9 : 11,
-                                weight: '400'
-                            },
-                            padding: isMobile ? 4 : 8
-                        },
-                        grid: {
-                            color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.05)',
-                            lineWidth: 1,
-                            drawBorder: false
+                y: { beginAtZero: true,
+                    afterBuildTicks(axis) {
+                        // Use round return values, with progressively larger intervals in the tails.
+                        const levels = [0, 1, 2, 5];
+                        for (let step = 10; step < 1e8; step *= 10) {
+                            for (const multiple of [1, 2, 5]) levels.push(step * multiple);
                         }
-                    },
-                    x: {
-                        type: 'linear',
-                        min: minIndex - 0.5,
-                        max: maxIndex + 0.5,
-                        position: 'bottom',
-                        title: {
-                            display: false
-                        },
-                        display: true,
-                        grid: {
-                            display: false
-                        },
-                        // Place ticks on evenly spaced trading-day indices ourselves;
-                        // Chart.js's auto ticks land on values with no date label
-                        afterBuildTicks: (axis) => {
-                            // Hard cap including the final-day tick appended below
-                            const desiredTicks = isMobile ? 6 : 9;
-                            const step = Math.max(1, Math.ceil(maxIndex / (desiredTicks - 1)));
-                            const values = [];
-                            for (let v = 0; v <= maxIndex; v += step) values.push(v);
-                            const last = values[values.length - 1];
-                            if (last !== maxIndex) {
-                                // Keep the final (most recent) day labelled without crowding
-                                if (maxIndex - last < step / 2 && values.length > 1) {
-                                    values[values.length - 1] = maxIndex;
-                                } else {
-                                    values.push(maxIndex);
-                                }
-                            }
-                            axis.ticks = values.map(v => ({ value: v }));
-                        },
-                        ticks: {
-                            display: true,
-                            autoSkip: false,
-                            color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.4)' : '#aaaaaa',
-                            font: {
-                                size: isMobile ? 9 : 11,
-                                weight: '400'
-                            },
-                            maxRotation: 0,
-                            minRotation: 0,
-                            padding: isMobile ? 6 : 10,
-                            callback: function(value, index, ticks) {
-                                if (value === null || value === undefined) return '';
-                                const tradingDayIndex = Math.round(value);
-                                return indexToDateLabel.get(tradingDayIndex) || '';
-                            }
-                        }
-                    }
-                },
-                layout: {
-                    padding: {
-                        right: isMobile ? 8 : 16,
-                        left: isMobile ? 0 : 8,
-                        top: isMobile ? 2 : 4,
-                        bottom: isMobile ? 4 : 8
-                    }
-                },
-                elements: {
-                    point: {
-                        hoverRadius: 0,
-                        hoverBorderWidth: 0
-                    }
-                }
-            },
-            plugins: [{
-                id: 'lineLabels',
-                afterDatasetsDraw: (chart) => {
-                    const ctx = chart.ctx;
-                    const chartArea = chart.chartArea;
-                    if (!chartArea) return;
-
-                    const isMobile = window.innerWidth < 768;
-                    const fontSize = isMobile
-                        ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-                        : '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-                    const lineHeight = isMobile ? 11 : 16;
-                    const padding = isMobile ? 2 : 4;
-                    const labelTheme = document.documentElement.getAttribute('data-theme') || 'light';
-
-                    ctx.font = fontSize;
-                    ctx.textBaseline = 'middle';
-
-                    const labelData = [];
-
-                    chart.data.datasets.forEach((dataset, i) => {
-                        const meta = chart.getDatasetMeta(i);
-                        if (!meta || !chart.isDatasetVisible(i) || !meta.data || meta.data.length === 0) return;
-
-                        const lastPoint = meta.data[meta.data.length - 1];
-                        if (!lastPoint || lastPoint.x === undefined || lastPoint.y === undefined) return;
-
-                        const labelParts = dataset.label.split(' (');
-                        const name = labelParts[0] || '';
-                        const symbol = labelParts[1] ? labelParts[1].replace(')', '') : '';
-                        const ytdPercent = ytdMap[symbol];
-                        const ytdFormatted = ytdPercent !== null && ytdPercent !== undefined
-                            ? `${ytdPercent >= 0 ? '+' : ''}${ytdPercent.toFixed(1)}%`
-                            : '';
-
-                        const labelText = isMobile
-                            ? `${symbol} ${ytdFormatted}`
-                            : `${name} • ${symbol} • ${ytdFormatted}`;
-
-                        const textWidth = ctx.measureText(labelText).width;
-
-                        labelData.push({
-                            y: lastPoint.y,
-                            labelText,
-                            textWidth,
-                            color: dataset.borderColor
+                        const ticks = [...levels.slice(1).reverse().map(x => -x), ...levels]
+                            .map(x => ({ value: Math.asinh(x / 20) }))
+                            .filter(t => t.value >= axis.min && t.value <= axis.max);
+                        const gap = (axis.max - axis.min) / 10;
+                        let previous = -Infinity;
+                        axis.ticks = ticks.filter(({ value }) => {
+                            if (value && Math.abs(value) < gap || value - previous < gap && value !== 0) return false;
+                            previous = value;
+                            return true;
                         });
-                    });
-
-                    if (labelData.length === 0) return;
-
-                    const minSpacing = lineHeight + (isMobile ? 1 : 2);
-                    const topBound = chartArea.top + lineHeight / 2 + 2;
-                    const bottomBound = chartArea.bottom - lineHeight / 2 - 2;
-
-                    labelData.sort((a, b) => a.y - b.y);
-
-                    // Resolve collisions with a bounded top-down/bottom-up pass.
-                    // This preserves label order while preventing stacked end labels
-                    // from collapsing into each other near the chart edges.
-                    labelData.forEach((label) => {
-                        label.y = Math.max(topBound, Math.min(bottomBound, label.y));
-                    });
-
-                    for (let i = 1; i < labelData.length; i++) {
-                        const previous = labelData[i - 1];
-                        const current = labelData[i];
-                        if (current.y - previous.y < minSpacing) {
-                            current.y = previous.y + minSpacing;
-                        }
-                    }
-
-                    if (labelData[labelData.length - 1].y > bottomBound) {
-                        labelData[labelData.length - 1].y = bottomBound;
-                    }
-
-                    for (let i = labelData.length - 2; i >= 0; i--) {
-                        const next = labelData[i + 1];
-                        const current = labelData[i];
-                        if (next.y - current.y < minSpacing) {
-                            current.y = next.y - minSpacing;
-                        }
-                    }
-
-                    if (labelData[0].y < topBound) {
-                        labelData[0].y = topBound;
-                        for (let i = 1; i < labelData.length; i++) {
-                            const previous = labelData[i - 1];
-                            const current = labelData[i];
-                            if (current.y - previous.y < minSpacing) {
-                                current.y = previous.y + minSpacing;
-                            }
-                        }
-                    }
-
-                    // Draw labels right-aligned to chart edge
-                    const rightEdge = chartArea.right - 4;
-
-                    labelData.forEach((label) => {
-                        const rectWidth = label.textWidth + padding * 2;
-                        const rectX = rightEdge - rectWidth;
-                        const rectY = label.y - lineHeight / 2;
-                        const rectHeight = lineHeight;
-
-                        ctx.save();
-                        ctx.font = fontSize;
-                        ctx.textAlign = 'left';
-                        ctx.textBaseline = 'middle';
-
-                        // Background pill
-                        ctx.fillStyle = labelTheme === 'dark'
-                            ? 'rgba(15, 15, 15, 0.85)'
-                            : 'rgba(255, 255, 255, 0.88)';
-                        ctx.beginPath();
-                        ctx.roundRect(rectX, rectY, rectWidth, rectHeight, isMobile ? 3 : 4);
-                        ctx.fill();
-
-                        // Left color accent bar
-                        ctx.fillStyle = label.color;
-                        ctx.beginPath();
-                        ctx.roundRect(rectX, rectY, isMobile ? 2 : 3, rectHeight, [isMobile ? 3 : 4, 0, 0, isMobile ? 3 : 4]);
-                        ctx.fill();
-
-                        // Text
-                        ctx.fillStyle = labelTheme === 'dark' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.8)';
-                        ctx.fillText(label.labelText, rectX + padding + (isMobile ? 3 : 5), label.y);
-
-                        ctx.restore();
-                    });
+                    },
+                    ticks: { color: axisColor, callback: value => Math.round(20 * Math.sinh(value)) + '%' },
+                    grid: { color: tick => tick.tick.value === 0 ? axisColor : 'rgba(128,128,128,.14)' }
                 }
-            }]
-        });
+            },
+            plugins: { legend: { display: false }, tooltip: { callbacks: {
+                title: items => indexToDateLabel.get(items[0].parsed.x) || '',
+                label: item => item.dataset.label + '  ' + formatSignedPercentValue(item.raw.rawReturn, 2)
+            } } }
+        }
+    });
+    emphasizePick();
 }
 
+function emphasizePick() {
+    const series = performanceChart.data.datasets;
+    const leader = document.getElementById('performanceKey').firstElementChild?.dataset.pick;
+    const primary = focusedPick ?? leader;
+    for (const line of series) {
+        const highlighted = line.manager === primary;
+        line.borderColor = focusedPick && !highlighted ? line.color.replace('hsl(', 'hsla(').replace(')', ', 0.28)') : line.color;
+        line.borderWidth = highlighted ? 3 : 1.25;
+        line.order = highlighted ? 0 : 1;
+    }
+    document.querySelectorAll('#performanceKey button').forEach(button =>
+        button.setAttribute('aria-pressed', String(button.dataset.pick === focusedPick)));
+    performanceChart.update('none');
+}
 
 function formatSignedPercentValue(value, decimals = 1) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
@@ -1833,17 +1536,11 @@ function renderPackRace(stocksInRange, ytdMap, currentData, chartData, currentTh
 
 // Rank bump chart: y-axis is rank (1 = leader), one line per manager.
 // Normalizes away the outliers so every overtake is equally visible.
-let bumpChart = null;
+
 
 function renderBumpChart(chartData, currentData) {
-    const ctx = document.getElementById('bumpChart');
-    if (!ctx || typeof Chart === 'undefined') return;
-    if (!chartData || !Array.isArray(chartData.data) || chartData.data.length === 0) return;
-
-    if (bumpChart) {
-        bumpChart.destroy();
-        bumpChart = null;
-    }
+    const grid = document.getElementById('rankGrid');
+    if (!grid || !chartData?.data?.length) return;
 
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     const isMobile = window.innerWidth < 768;
@@ -1886,156 +1583,29 @@ function renderBumpChart(chartData, currentData) {
         }
     }
 
-    // On mobile, sample one rank snapshot per week (plus today) — daily rank
-    // jitter turns the small screen into spaghetti while the real overtakes
-    // survive sampling just fine
-    const sampleStep = isMobile ? 5 : 1;
-    const plotDayIndices = [];
-    for (let i = 0; i < dayKeys.length; i += sampleStep) plotDayIndices.push(i);
-    if (plotDayIndices[plotDayIndices.length - 1] !== dayKeys.length - 1) {
-        plotDayIndices.push(dayKeys.length - 1);
-    }
-
-    const maxIdx = plotDayIndices.length - 1;
-    const managerCount = Object.keys(ranksByDay[ranksByDay.length - 1]).length;
-
-    const indexToDateLabel = new Map();
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    plotDayIndices.forEach((dayIdx, idx) => {
-        const date = new Date(dayKeys[dayIdx] + 'T12:00:00');
-        indexToDateLabel.set(idx, `${monthNames[date.getMonth()]} ${date.getDate()}`);
-    });
-
-    const visible = chartGroup('rankGroup', chartData.data, currentData);
-    ctx.parentElement.style.minHeight = Math.max(350, managerCount * 17 + 64) + 'px';
-    const datasets = chartData.data.map((stock, index) => {
-        const color = pickColor(index, currentTheme);
-        const data = [];
-        plotDayIndices.forEach((dayIdx, plotIdx) => {
-            const ranks = ranksByDay[dayIdx];
-            if (ranks[stock.name] !== undefined) {
-                data.push({ x: plotIdx, y: ranks[stock.name] });
-            }
+    const finalRanks = ranksByDay[ranksByDay.length - 1];
+    const count = Object.keys(finalRanks).length;
+    const cards = chartData.data.map((stock, index) => {
+        const rank = finalRanks[stock.name];
+        if (rank === undefined) return null;
+        const points = [];
+        ranksByDay.forEach((ranks, day) => {
+            if (ranks[stock.name] === undefined) return;
+            points.push([
+                2 + 196 * day / Math.max(1, dayKeys.length - 1),
+                3 + 40 * (ranks[stock.name] - 1) / Math.max(1, count - 1)
+            ]);
         });
-        return {
-            label: `${stock.name} ${stock.symbol}`,
-            data: data,
-            borderColor: color,
-            backgroundColor: color,
-            borderWidth: isMobile ? 1.5 : 2,
-            pointRadius: 0,
-            cubicInterpolationMode: 'monotone',
-            fill: false
-        };
-    }).filter((d, i) => visible.has(chartData.data[i].name) && d.data.length > 0);
-
-    if (datasets.length === 0) return;
-
-    bumpChart = new Chart(ctx, {
-        type: 'line',
-        data: { datasets },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: { enabled: true }
-            },
-            interaction: { intersect: false, mode: 'nearest' },
-            layout: {
-                padding: {
-                    right: isMobile ? 64 : 130,
-                    left: 0,
-                    top: 4,
-                    bottom: 4
-                }
-            },
-            scales: {
-                y: {
-                    reverse: true,
-                    min: 0.5,
-                    max: managerCount + 0.5,
-                    afterBuildTicks: (axis) => {
-                        const values = [];
-                        for (let r = 1; r <= managerCount; r++) values.push(r);
-                        axis.ticks = values.map(v => ({ value: v }));
-                    },
-                    ticks: {
-                        callback: value => '#' + value,
-                        color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.4)' : '#aaaaaa',
-                        font: { size: isMobile ? 8 : 10, weight: '400' },
-                        padding: isMobile ? 2 : 6
-                    },
-                    grid: {
-                        color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)',
-                        lineWidth: 1,
-                        drawBorder: false
-                    }
-                },
-                x: {
-                    type: 'linear',
-                    min: -0.5,
-                    max: maxIdx + 0.5,
-                    position: 'bottom',
-                    grid: { display: false },
-                    afterBuildTicks: (axis) => {
-                        const desiredTicks = isMobile ? 6 : 9;
-                        const step = Math.max(1, Math.ceil(maxIdx / (desiredTicks - 1)));
-                        const values = [];
-                        for (let v = 0; v <= maxIdx; v += step) values.push(v);
-                        const last = values[values.length - 1];
-                        if (last !== maxIdx) {
-                            if (maxIdx - last < step / 2 && values.length > 1) {
-                                values[values.length - 1] = maxIdx;
-                            } else {
-                                values.push(maxIdx);
-                            }
-                        }
-                        axis.ticks = values.map(v => ({ value: v }));
-                    },
-                    ticks: {
-                        autoSkip: false,
-                        color: currentTheme === 'dark' ? 'rgba(255, 255, 255, 0.4)' : '#aaaaaa',
-                        font: { size: isMobile ? 9 : 11, weight: '400' },
-                        maxRotation: 0,
-                        minRotation: 0,
-                        padding: isMobile ? 6 : 10,
-                        callback: function(value) {
-                            return indexToDateLabel.get(Math.round(value)) || '';
-                        }
-                    }
-                }
-            },
-            elements: {
-                point: { hoverRadius: 0, hoverBorderWidth: 0 }
-            }
-        },
-        plugins: [{
-            id: 'bumpEndLabels',
-            afterDatasetsDraw: (chart) => {
-                const chartCtx = chart.ctx;
-                if (!chart.chartArea) return;
-                const mobile = window.innerWidth < 768;
-                chartCtx.save();
-                chartCtx.font = mobile
-                    ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-                    : '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-                chartCtx.textBaseline = 'middle';
-                chartCtx.textAlign = 'left';
-
-                chart.data.datasets.forEach((dataset, i) => {
-                    const meta = chart.getDatasetMeta(i);
-                    if (!meta || !chart.isDatasetVisible(i) || !meta.data || meta.data.length === 0) return;
-                    const lastPoint = meta.data[meta.data.length - 1];
-                    if (!lastPoint) return;
-                    chartCtx.fillStyle = dataset.borderColor;
-                    chartCtx.fillText(dataset.label, lastPoint.x + (mobile ? 4 : 8), lastPoint.y);
-                });
-
-                chartCtx.restore();
-            }
-        }]
-    });
+        const [x, y] = points[points.length - 1];
+        const path = points.map(([px, py], i) => (i ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1)).join(' ');
+        return { rank, html: `<div class="rank-trend">
+            <strong>#${rank} · ${escapeHtml(stock.symbol)}</strong><span>${escapeHtml(stock.name)}</span>
+            <svg viewBox="0 0 200 46" role="img" aria-label="Season rank for ${escapeHtml(stock.name)}, currently ${rank} of ${count}" style="color:${pickColor(index, currentTheme)}">
+                <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+                <circle cx="${x}" cy="${y}" r="2.5" fill="currentColor"/>
+            </svg></div>` };
+    }).filter(Boolean).sort((a, b) => a.rank - b.rank);
+    grid.innerHTML = cards.map(card => card.html).join('');
 }
 
 function renderZoomedChart(chartData, currentData) {

@@ -2575,3 +2575,18 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .site-nav { order: 3; display: flex; width: 100%; justify-content: space-between; gap: 8px; }
     .site-nav a { padding: 6px 0; }
 }
+
+.race-readout, .key-caption, .performance-key { margin: 0; padding: 14px 18px; }
+.race-readout strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.race-readout p, .key-caption, .rank-guide { color: var(--text-secondary); font-size: .81rem; }
+.race-readout p { margin: 4px 0 0; }
+.key-caption { padding-bottom: 0; }
+.performance-key { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+.performance-key button { padding: 6px 9px; font: inherit; font-size: .78rem; font-variant-numeric: tabular-nums; color: var(--text-primary); background: var(--bg-secondary); border: 1px solid var(--border-color); border-left: 3px solid var(--pick-color); border-radius: 4px; cursor: pointer; }
+.performance-key button[aria-pressed="true"] { outline: 2px solid var(--pick-color); }
+.rank-guide { margin: 0 0 12px; }
+.rank-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)); gap: 12px; }
+.rank-trend { min-width: 0; border-top: 1px solid var(--border-color); padding-top: 8px; }
+.rank-trend strong, .rank-trend span { display: block; font-size: .8rem; }
+.rank-trend span { color: var(--text-secondary); overflow-wrap: anywhere; }
+.rank-trend svg { display: block; width: 100%; margin-top: 6px; }

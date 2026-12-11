@@ -64,10 +64,9 @@
                         <div><h2 id="raceTitle">Performance</h2></div>
                     </div>
                     <div class="chart-panel">
-                        <div class="chart-toolbar">
-                            <label>Show picks <select id="performanceGroup"></select></label>
-                        </div>
+                        <div class="race-readout"><strong id="raceLead"></strong><p>YTD return · Compressed percentage scale gives smaller moves more room.</p></div>
                         <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
+                        <p class="key-caption">Select a ticker to highlight its line.</p><div id="performanceKey" class="performance-key" role="group" aria-label="Highlight a pick"></div>
                     </div>
                 </section>
 
@@ -87,8 +86,7 @@
                     <div><h2 id="rankRaceTitle">Rank history</h2></div>
                 </div>
                 <div class="chart-panel">
-                    <div class="chart-toolbar"><label>Show picks <select id="rankGroup"></select></label></div>
-                    <div class="chart-container chart-container-bump"><canvas id="bumpChart" role="img" aria-label="How the managers' ranks have changed during the season"></canvas></div>
+                    <p class="rank-guide">Each line tracks one manager across the season. All panels use the same scale, with first place at the top.</p><div id="rankGrid" class="rank-grid"></div>
                 </div>
             </section>
 
