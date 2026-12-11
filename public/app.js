@@ -13,19 +13,6 @@ function pickColor(index, theme) {
 let focusedPick = null;
 let raceMode = 'overview';
 
-function filterStandings() {
-    const query = document.getElementById('pickSearch').value.trim().toLowerCase();
-    const rows = leaderboard.querySelectorAll('.leaderboard-item');
-    let count = 0;
-    rows.forEach(row => {
-        row.hidden = ![row.dataset.managerName, row.dataset.symbol].some(value => value.toLowerCase().includes(query));
-        if (!row.hidden) count++;
-    });
-    const status = document.getElementById('searchStatus');
-    status.hidden = !query;
-    status.textContent = count ? `${count} of ${rows.length} picks` : 'No matching picks.';
-}
-
 // Theme Management
 function initTheme() {
     const savedTheme = localStorage.getItem('theme') || 'light';
@@ -62,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
     document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
-    document.getElementById('pickSearch').addEventListener('input', filterStandings);
+
     document.querySelector('.race-modes').addEventListener('click', event => {
         const mode = event.target.closest('button')?.dataset.mode;
         if (!mode || mode === raceMode) return;
@@ -496,7 +483,6 @@ function renderLeaderboard(data) {
         `;
     }).join('');
 
-    filterStandings();
     // Re-apply the #manager/Name route after innerHTML rebuilds; only scroll once
     if (applyHashRoute(!hashScrollDone)) {
         hashScrollDone = true;
@@ -795,10 +781,6 @@ function applyHashRoute(allowScroll) {
     const row = Array.from(document.querySelectorAll('.leaderboard-item[data-manager-name]'))
         .find(el => el.getAttribute('data-manager-name').toLowerCase() === name.toLowerCase());
     if (!row) return false;
-    if (allowScroll && row.hidden) {
-        document.getElementById('pickSearch').value = '';
-        filterStandings();
-    }
 
     const analysisId = row.getAttribute('data-analysis-id');
     const analysisContent = analysisId ? document.getElementById(analysisId) : null;
