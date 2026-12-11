@@ -109,7 +109,6 @@ module.exports = async (req, res) => {
                 
                 // Detailed logging for debugging
                 console.log(`\n=== ${index.symbol} (${index.name}) YTD Calculation ===`);
-                console.log(`Baseline Date: Dec 31, 2025 (or last trading day of 2025)`);
                 console.log(`Baseline Price: ${baselinePrice}`);
                 console.log(`Current Price: ${currentPrice}`);
                 console.log(`Previous Close: ${previousClose}`);

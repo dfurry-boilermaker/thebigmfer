@@ -1,3 +1,4 @@
+const season = require('../../public/season');
 const YahooFinance = require('yahoo-finance2').default;
 const yahooFinance = new YahooFinance();
 const {
@@ -74,7 +75,7 @@ module.exports = async (req, res) => {
         const today = new Date();
         const todayEnd = new Date(today);
         todayEnd.setHours(23, 59, 59, 999);
-        const firstTradingDay = new Date(2026, 0, 2); // Jan 2, 2026
+        const firstTradingDay = season.firstTradingDay();
 
         // Build month labels for x-axis
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

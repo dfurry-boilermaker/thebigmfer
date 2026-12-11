@@ -32,18 +32,7 @@ Real-time stock competition tracker with YTD performance, interactive charts, an
 
 ## Configuration
 
-**Custom Colors**: Edit `public/app.js` and add to `managerColors`:
-```javascript
-const managerColors = {
-    'Greg': '#8B4513',
-    // Add more as needed
-};
-```
-
-**Change Competition Year**: Edit `api/utils.js` and update `BASELINE_DATE`:
-```javascript
-const BASELINE_DATE = new Date('2025-12-31'); // Change year
-```
+For the 2027 competition, deploy the confirmed picks in `managers.json` and change `year` in `public/season.js` to 2027 together at the start of the season. The year controls chart dates, prior-year closing prices, dividend history, page labels, and cache keys. Both 2026 and 2027 exchange calendars are included.
 
 ## Deployment
 

@@ -5,27 +5,41 @@ const leaderboard = document.getElementById('leaderboard');
 const indexes = document.getElementById('indexes');
 let performanceChart = null;
 let managerAnalyses = {}; // Cache for manager analyses
-let chartView = 'field';
+function pickColor(index, theme) {
+    const hue = Math.round((index * 137.508 + 205) % 360);
+    return `hsl(${hue}, 67%, ${theme === 'dark' ? '68%' : '36%'})`;
+}
 
-const chartViewDescriptions = {
-    all: 'All picks',
-    leaders: 'First and second place',
-    field: 'Picks outside the top two'
-};
-
-function setChartView(view) {
-    if (!Object.hasOwn(chartViewDescriptions, view)) return;
-    chartView = view;
-    document.querySelectorAll('.chart-view-tab').forEach(button => {
-        const active = button.dataset.chartView === view;
-        button.classList.toggle('active', active);
-        button.setAttribute('aria-pressed', String(active));
-    });
-    const description = document.getElementById('chartViewDescription');
-    if (description) description.textContent = chartViewDescriptions[view];
-    if (window.lastChartData && window.lastLeaderboardData) {
-        renderChart(window.lastChartData, window.lastLeaderboardData);
+// Group by today's standings while keeping historical ranks relative to the entire field.
+function chartGroup(controlId, series, standings) {
+    const groupSize = 6;
+    const control = document.getElementById(controlId);
+    const order = new Map((standings || []).map((pick, index) => [pick.name, index]));
+    const ranked = [...series].sort((a, b) => (order.get(a.name) ?? Infinity) - (order.get(b.name) ?? Infinity));
+    const previous = control.value;
+    const options = [];
+    for (let i = 0; i < ranked.length; i += groupSize) {
+        options.push(new Option(`Places ${i + 1}–${Math.min(i + groupSize, ranked.length)}`, String(i)));
     }
+    options.push(new Option('All picks', 'all'));
+    control.replaceChildren(...options);
+    const fallback = ranked.length <= groupSize ? 'all' : '0';
+    control.value = options.some(option => option.value === previous) ? previous : fallback;
+    const picks = control.value === 'all' ? ranked : ranked.slice(Number(control.value), Number(control.value) + groupSize);
+    return new Set(picks.map(pick => pick.name));
+}
+
+function filterStandings() {
+    const query = document.getElementById('pickSearch').value.trim().toLowerCase();
+    const rows = leaderboard.querySelectorAll('.leaderboard-item');
+    let count = 0;
+    rows.forEach(row => {
+        row.hidden = ![row.dataset.managerName, row.dataset.symbol].some(value => value.toLowerCase().includes(query));
+        if (!row.hidden) count++;
+    });
+    const status = document.getElementById('searchStatus');
+    status.hidden = !query;
+    status.textContent = count ? `${count} of ${rows.length} picks` : 'No matching picks.';
 }
 
 // Theme Management
@@ -63,18 +77,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (themeToggle) {
         themeToggle.addEventListener('click', toggleTheme);
     }
-    document.querySelectorAll('.chart-view-tab').forEach(button => {
-        button.addEventListener('click', () => setChartView(button.dataset.chartView));
-    });
+    document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
+    document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
+    document.getElementById('pickSearch').addEventListener('input', filterStandings);
+    for (const [id, render] of [['performanceGroup', renderChart], ['rankGroup', renderBumpChart]]) {
+        document.getElementById(id).addEventListener('change', () => {
+            if (window.lastChartData) render(window.lastChartData, window.lastLeaderboardData);
+        });
+    }
 });
 
 // Load Leaderboard
 // LocalStorage cache keys
 const CACHE_KEYS = {
-    leaderboard: 'stock_competition_leaderboard',
-    chart: 'stock_competition_chart',
-    leaderboardTimestamp: 'stock_competition_leaderboard_timestamp',
-    chartTimestamp: 'stock_competition_chart_timestamp'
+    leaderboard: `stock_competition_${competitionSeason.year}_leaderboard`,
+    chart: `stock_competition_${competitionSeason.year}_chart`,
+    leaderboardTimestamp: `stock_competition_${competitionSeason.year}_leaderboard_timestamp`,
+    chartTimestamp: `stock_competition_${competitionSeason.year}_chart_timestamp`
 };
 
 // Cache duration: 15 minutes (same as refresh interval)
@@ -240,7 +259,7 @@ async function fetchLeaderboardInBackground() {
 }
 
 function getBenchmarkYtd(symbol = 'SPY') {
-    const indexCache = localStorage.getItem('stock_competition_indexes');
+    const indexCache = localStorage.getItem(`stock_competition_${competitionSeason.year}_indexes`);
     if (!indexCache) return null;
 
     try {
@@ -375,7 +394,7 @@ function renderLeaderboard(data) {
             : '';
 
         return `
-            <div class="leaderboard-item ${rankClass} ${hasAnalysis ? 'clickable' : ''}" id="${itemId}" data-manager-name="${escapeHtml(item.name)}" ${interactiveAttrs}>
+            <div class="leaderboard-item ${rankClass} ${hasAnalysis ? 'clickable' : ''}" id="${itemId}" data-manager-name="${escapeHtml(item.name)}" data-symbol="${escapeHtml(item.symbol)}" ${interactiveAttrs}>
                 <div class="rank">${rank}</div>
                 <div class="manager-info">
                     <span class="manager-name">${escapeHtml(item.name)}</span>
@@ -449,6 +468,7 @@ function renderLeaderboard(data) {
         `;
     }).join('');
 
+    filterStandings();
     // Re-apply the #manager/Name route after innerHTML rebuilds; only scroll once
     if (applyHashRoute(!hashScrollDone)) {
         hashScrollDone = true;
@@ -537,7 +557,7 @@ function formatPercent(percent) {
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;');
 }
 
 // Detect the scaffold text from managers.json.example so it never renders as a real thesis
@@ -747,11 +767,16 @@ function applyHashRoute(allowScroll) {
     const row = Array.from(document.querySelectorAll('.leaderboard-item[data-manager-name]'))
         .find(el => el.getAttribute('data-manager-name').toLowerCase() === name.toLowerCase());
     if (!row) return false;
+    if (allowScroll && row.hidden) {
+        document.getElementById('pickSearch').value = '';
+        filterStandings();
+    }
 
     const analysisId = row.getAttribute('data-analysis-id');
     const analysisContent = analysisId ? document.getElementById(analysisId) : null;
     if (analysisContent && !analysisContent.classList.contains('expanded')) {
         analysisContent.classList.add('expanded');
+        analysisContent.setAttribute('aria-hidden', 'false');
         row.setAttribute('aria-expanded', 'true');
     }
 
@@ -908,12 +933,6 @@ function renderChart(chartData, currentData) {
             ytdMap[stock.symbol] = stock.changePercent;
         });
     }
-    const rankedSymbols = [...(Array.isArray(currentData) ? currentData : [])]
-        .filter(stock => stock.changePercent !== null && stock.changePercent !== undefined)
-        .sort((a, b) => b.changePercent - a.changePercent)
-        .map(stock => stock.symbol);
-    const frontRunners = new Set(rankedSymbols.slice(0, 2));
-    
     const ctx = document.getElementById('performanceChart');
     if (!ctx) {
         console.error('Chart canvas element not found');
@@ -933,44 +952,6 @@ function renderChart(chartData, currentData) {
     // Get current theme
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     
-    // Theme-aware colors
-    const lightColors = [
-        '#2563eb',  // Blue
-        '#059669',  // Green
-        '#dc2626',  // Red
-        '#d97706',  // Amber
-        '#7c3aed',  // Purple
-        '#db2777',  // Pink
-        '#0d9488',  // Teal
-        '#ea580c',  // Orange
-        '#16a34a',  // Emerald
-        '#9333ea',  // Violet
-        '#0284c7',  // Sky Blue
-        '#ca8a04'   // Yellow
-    ];
-    
-    const darkColors = [
-        '#60a5fa',  // Soft Blue
-        '#34d399',  // Soft Green
-        '#f472b6',  // Soft Pink
-        '#fbbf24',  // Soft Amber
-        '#a78bfa',  // Soft Purple
-        '#fb7185',  // Soft Rose
-        '#2dd4bf',  // Soft Teal
-        '#fb923c',  // Soft Orange
-        '#84cc16',  // Soft Lime
-        '#c084fc',  // Soft Violet
-        '#38bdf8',  // Soft Sky
-        '#facc15'   // Soft Yellow
-    ];
-    
-    const colors = currentTheme === 'dark' ? darkColors : lightColors;
-    
-    // Custom color mapping for specific managers
-    const managerColors = {
-        'Greg': currentTheme === 'dark' ? '#a16207' : '#92400e'  // Bronze
-    };
-    
     // Detect mobile device
     const isMobile = window.innerWidth < 768;
     
@@ -979,30 +960,11 @@ function renderChart(chartData, currentData) {
     
     // Calculate dates for all data points (constant time frame)
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const currentYear = 2026;
-    const firstTradingDay = new Date(2026, 0, 2); // Jan 2, 2026 - first trading day
-    
-    // Calculate dates for each data point
-    // Note: Data now starts from Jan 2, 2026 (no Dec 31 baseline in display)
+    const currentYear = competitionSeason.year;
+    const firstTradingDay = competitionSeason.firstTradingDay();
     const dates = [];
-    
-    // Helper function to check if a date is a trading day (reusable)
-    const isTradingDay = (date) => {
-        const day = date.getDay();
-        if (day === 0 || day === 6) return false; // Weekend
-        // Check 2026 holidays
-        const month = date.getMonth();
-        const dayOfMonth = date.getDate();
-        const holidays2026 = [
-            { month: 0, day: 1 }, { month: 0, day: 19 },
-            { month: 1, day: 16 }, { month: 3, day: 3 },
-            { month: 4, day: 25 }, { month: 6, day: 3 },
-            { month: 8, day: 7 }, { month: 10, day: 11 },
-            { month: 10, day: 26 }, { month: 11, day: 25 }
-        ];
-        return !holidays2026.some(h => h.month === month && h.day === dayOfMonth);
-    };
-    
+    const isTradingDay = competitionSeason.isTradingDay;
+
     // Helper function to parse label (e.g., "Jan 2" or "Jan")
     const parseLabel = (label) => {
         const parts = label.trim().split(/\s+/);
@@ -1131,9 +1093,9 @@ function renderChart(chartData, currentData) {
         if (dailyDataCount > 0 && labels.length > 0 && lastMonthIndex !== -1 && lastMonthIndex >= 0 && lastMonthIndex < 12) {
             // Start from the first trading day of the month
             // Jan 1, 2026 is a holiday, so first trading day is Jan 2
-            const firstTradingDay = (lastMonthIndex === 0 && currentYear === 2026) ? 2 : 1;
+            const firstDay = lastMonthIndex === 0 ? firstTradingDay.getDate() : 1;
             for (let i = 0; i < dailyDataCount; i++) {
-                const day = firstTradingDay + i;
+                const day = firstDay + i;
                 // Ensure day is valid (not exceeding month length)
                 const date = new Date(currentYear, lastMonthIndex, day);
                 if (!isNaN(date.getTime())) {
@@ -1302,9 +1264,11 @@ function renderChart(chartData, currentData) {
         indexToDateLabel.set(idx, `${monthNames[date.getMonth()]} ${date.getDate()}`);
     });
     
+    const visible = chartGroup('performanceGroup', chartData.data, currentData);
+    ctx.parentElement.style.minHeight = Math.max(350, visible.size * 20 + 80) + 'px';
     const datasets = chartData.data.map((stock, index) => {
         // Check for custom color first, then fall back to index-based assignment
-        const color = managerColors[stock.name] || colors[index % colors.length];
+        const color = pickColor(index, currentTheme);
         const data = stock.data || [];
         const timestamps = stock.timestamps || [];
         
@@ -1399,9 +1363,7 @@ function renderChart(chartData, currentData) {
         return {
             label: `${stock.name} (${stock.symbol})`,
             data: timeData,
-            hidden: chartView === 'leaders'
-                ? !frontRunners.has(symbol)
-                : chartView === 'field' && rankedSymbols.length > 2 && frontRunners.has(symbol),
+            hidden: !visible.has(stock.name),
             borderColor: color,
             backgroundColor: color,
             borderWidth: isMobile ? 1.5 : 2,
@@ -1520,7 +1482,7 @@ function renderChart(chartData, currentData) {
                         display: false
                     },
                     tooltip: {
-                        enabled: false
+                        enabled: true
                     }
                 },
                 interaction: {
@@ -1625,7 +1587,7 @@ function renderChart(chartData, currentData) {
 
                     const isMobile = window.innerWidth < 768;
                     const fontSize = isMobile
-                        ? '500 7.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                        ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
                         : '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
                     const lineHeight = isMobile ? 11 : 16;
                     const padding = isMobile ? 2 : 4;
@@ -1757,13 +1719,13 @@ function formatSignedPercentValue(value, decimals = 1) {
     return `${number >= 0 ? '+' : ''}${number.toFixed(decimals)}%`;
 }
 
-function renderPackSummary(stocksInRange, ytdMap, zoomMin, zoomMax) {
+function renderPackSummary(stocksInRange, ytdMap) {
     const summary = document.getElementById('packSummary');
     if (!summary) return;
 
     if (!stocksInRange || stocksInRange.length === 0) {
         summary.innerHTML = `
-            <span class="pack-pill muted">No managers in the ${zoomMin}% to +${zoomMax}% window</span>
+            <span class="pack-pill muted">Waiting for ranked picks</span>
         `;
         return;
     }
@@ -1793,7 +1755,7 @@ function getRecentSeries(stock, ytdMap) {
     return values;
 }
 
-function renderPackRace(stocksInRange, ytdMap, currentData, chartData, colors) {
+function renderPackRace(stocksInRange, ytdMap, currentData, chartData, currentTheme) {
     const container = document.getElementById('packRace');
     if (!container) return;
 
@@ -1824,7 +1786,7 @@ function renderPackRace(stocksInRange, ytdMap, currentData, chartData, colors) {
         const gapToLead = ytd - packLeadYtd;
         const overallRank = overallRanks[stock.symbol] ? `#${overallRanks[stock.symbol]}` : '-';
         const originalIndex = chartData.data.findIndex(item => item.symbol === stock.symbol);
-        const color = colors[Math.max(0, originalIndex) % colors.length];
+        const color = pickColor(originalIndex, currentTheme);
         const series = getRecentSeries(stock, ytdMap);
         const recentMove = series.length > 1 ? series[series.length - 1] - series[series.length - 2] : null;
         const position = ((ytd - packMin) / packRange) * 100;
@@ -1886,22 +1848,6 @@ function renderBumpChart(chartData, currentData) {
     const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
     const isMobile = window.innerWidth < 768;
 
-    // Same palette and per-manager overrides as the main chart so colors match
-    const lightColors = [
-        '#2563eb', '#059669', '#dc2626', '#d97706', '#7c3aed',
-        '#db2777', '#0d9488', '#ea580c', '#16a34a', '#9333ea',
-        '#0284c7', '#ca8a04'
-    ];
-    const darkColors = [
-        '#60a5fa', '#34d399', '#f472b6', '#fbbf24', '#a78bfa',
-        '#fb7185', '#2dd4bf', '#fb923c', '#84cc16', '#c084fc',
-        '#38bdf8', '#facc15'
-    ];
-    const colors = currentTheme === 'dark' ? darkColors : lightColors;
-    const managerColors = {
-        'Greg': currentTheme === 'dark' ? '#a16207' : '#92400e'
-    };
-
     // Bucket each series to its last value per calendar day
     const dayMap = new Map(); // dayKey -> { symbol: ytd }
     chartData.data.forEach(stock => {
@@ -1909,7 +1855,7 @@ function renderBumpChart(chartData, currentData) {
         stock.timestamps.forEach((ts, i) => {
             const dayKey = new Date(ts).toISOString().split('T')[0];
             if (!dayMap.has(dayKey)) dayMap.set(dayKey, {});
-            dayMap.get(dayKey)[stock.symbol] = stock.data[i];
+            dayMap.get(dayKey)[stock.name] = stock.data[i];
         });
     });
     const dayKeys = [...dayMap.keys()].sort();
@@ -1935,7 +1881,7 @@ function renderBumpChart(chartData, currentData) {
         const lastRanks = ranksByDay[ranksByDay.length - 1];
         if (sorted.length === Object.keys(lastRanks).length) {
             const finalRanks = {};
-            sorted.forEach((s, i) => { finalRanks[s.symbol] = i + 1; });
+            sorted.forEach((s, i) => { finalRanks[s.name] = i + 1; });
             ranksByDay[ranksByDay.length - 1] = finalRanks;
         }
     }
@@ -1960,13 +1906,15 @@ function renderBumpChart(chartData, currentData) {
         indexToDateLabel.set(idx, `${monthNames[date.getMonth()]} ${date.getDate()}`);
     });
 
+    const visible = chartGroup('rankGroup', chartData.data, currentData);
+    ctx.parentElement.style.minHeight = Math.max(350, managerCount * 17 + 64) + 'px';
     const datasets = chartData.data.map((stock, index) => {
-        const color = managerColors[stock.name] || colors[index % colors.length];
+        const color = pickColor(index, currentTheme);
         const data = [];
         plotDayIndices.forEach((dayIdx, plotIdx) => {
             const ranks = ranksByDay[dayIdx];
-            if (ranks[stock.symbol] !== undefined) {
-                data.push({ x: plotIdx, y: ranks[stock.symbol] });
+            if (ranks[stock.name] !== undefined) {
+                data.push({ x: plotIdx, y: ranks[stock.name] });
             }
         });
         return {
@@ -1979,7 +1927,7 @@ function renderBumpChart(chartData, currentData) {
             cubicInterpolationMode: 'monotone',
             fill: false
         };
-    }).filter(d => d.data.length > 0);
+    }).filter((d, i) => visible.has(chartData.data[i].name) && d.data.length > 0);
 
     if (datasets.length === 0) return;
 
@@ -1991,7 +1939,7 @@ function renderBumpChart(chartData, currentData) {
             maintainAspectRatio: false,
             plugins: {
                 legend: { display: false },
-                tooltip: { enabled: false }
+                tooltip: { enabled: true }
             },
             interaction: { intersect: false, mode: 'nearest' },
             layout: {
@@ -2070,14 +2018,14 @@ function renderBumpChart(chartData, currentData) {
                 const mobile = window.innerWidth < 768;
                 chartCtx.save();
                 chartCtx.font = mobile
-                    ? '500 7.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+                    ? '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
                     : '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
                 chartCtx.textBaseline = 'middle';
                 chartCtx.textAlign = 'left';
 
                 chart.data.datasets.forEach((dataset, i) => {
                     const meta = chart.getDatasetMeta(i);
-                    if (!meta || meta.hidden || !meta.data || meta.data.length === 0) return;
+                    if (!meta || !chart.isDatasetVisible(i) || !meta.data || meta.data.length === 0) return;
                     const lastPoint = meta.data[meta.data.length - 1];
                     if (!lastPoint) return;
                     chartCtx.fillStyle = dataset.borderColor;
@@ -2100,29 +2048,13 @@ function renderZoomedChart(chartData, currentData) {
         currentData.forEach(stock => { ytdMap[stock.symbol] = stock.changePercent; });
     }
 
-    const ZOOM_MIN = -18;
-    const ZOOM_MAX = 15;
 
-    const lightColors = [
-        '#2563eb', '#059669', '#dc2626', '#d97706', '#7c3aed',
-        '#db2777', '#0d9488', '#ea580c', '#16a34a', '#9333ea',
-        '#0284c7', '#ca8a04'
-    ];
-    const darkColors = [
-        '#60a5fa', '#34d399', '#f472b6', '#fbbf24', '#a78bfa',
-        '#fb7185', '#2dd4bf', '#fb923c', '#84cc16', '#c084fc',
-        '#38bdf8', '#facc15'
-    ];
-    const colors = currentTheme === 'dark' ? darkColors : lightColors;
-
-    // Filter to only stocks within the zoomed range
-    const stocksInRange = chartData.data.filter(stock => {
-        const ytd = ytdMap[stock.symbol];
-        return ytd !== undefined && ytd >= ZOOM_MIN && ytd <= ZOOM_MAX;
-    });
-
-    renderPackSummary(stocksInRange, ytdMap, ZOOM_MIN, ZOOM_MAX);
-    renderPackRace(stocksInRange, ytdMap, currentData, chartData, colors);
+    const ranked = chartData.data.filter(stock => Number.isFinite(ytdMap[stock.symbol]))
+        .sort((a, b) => ytdMap[b.symbol] - ytdMap[a.symbol]);
+    const start = Math.max(0, Math.floor((ranked.length - 6) / 2));
+    const stocksInRange = ranked.slice(start, start + 6);
+    renderPackSummary(stocksInRange, ytdMap);
+    renderPackRace(stocksInRange, ytdMap, currentData, chartData, currentTheme);
 }
 
 // Render statistics section
@@ -2186,9 +2118,9 @@ function renderStats(chartData, currentData) {
         .join(' ');
     const curveAreaPath = `${curvePath} L 100 84 L 0 84 Z`;
 
-    const dotLanes = [34, 46, 58, 70];
-    const laneRightEdges = dotLanes.map(() => -Infinity);
-    const dotGap = 1.2;
+    const laneRightEdges = [];
+    // Use the narrowest supported plot width so nearby dots remain distinct on phones.
+    const dotSeparation = 4;
 
     const distributionDots = [...validStocks]
         .sort((a, b) => a.changePercent - b.changePercent)
@@ -2200,15 +2132,12 @@ function renderStats(chartData, currentData) {
             const label = `${stock.symbol}: ${formatSignedPercentValue(stock.changePercent)} YTD, z-score ${zScoreText}`;
             const dotHalfWidth = 1.2;
             const dotX = Math.min(100 - dotHalfWidth, Math.max(dotHalfWidth, x));
-            const laneIndex = laneRightEdges.findIndex(rightEdge => dotX - dotHalfWidth > rightEdge + dotGap);
-            const assignedLane = laneIndex === -1
-                ? laneRightEdges.indexOf(Math.min(...laneRightEdges))
-                : laneIndex;
-
-            laneRightEdges[assignedLane] = dotX + dotHalfWidth;
+            let lane = laneRightEdges.findIndex(right => dotX - right >= dotSeparation);
+            if (lane === -1) lane = laneRightEdges.length;
+            laneRightEdges[lane] = dotX;
 
             return `
-                <span class="distribution-stock ${directionClass}" style="left: ${dotX.toFixed(2)}%; top: ${dotLanes[assignedLane].toFixed(2)}%;" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></span>
+                <span class="distribution-stock ${directionClass}" style="left: ${dotX.toFixed(2)}%; top: ${28 + lane * 13}px;" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></span>
             `;
         }).join('');
 
@@ -2311,7 +2240,7 @@ function renderStats(chartData, currentData) {
                 </div>
                 <span class="distribution-range">${formatSignedPercentValue(laggard.changePercent)} to ${formatSignedPercentValue(leader.changePercent)}</span>
             </div>
-            <div class="distribution-plot" role="img" aria-label="YTD return distribution for all competition stocks">
+            <div class="distribution-plot" style="min-height: ${58 + laneRightEdges.length * 13}px" role="img" aria-label="YTD return distribution for all competition stocks">
                 <svg class="distribution-curve" viewBox="0 0 100 86" preserveAspectRatio="none" aria-hidden="true">
                     <path class="distribution-area" d="${curveAreaPath}"></path>
                     <path class="distribution-line" d="${curvePath}"></path>
@@ -2326,9 +2255,9 @@ function renderStats(chartData, currentData) {
                 <span>Avg ${formatSignedPercentValue(avg)} / Med ${formatSignedPercentValue(median)}</span>
                 <span>${formatSignedPercentValue(distributionMax)}</span>
             </div>
-            <div class="distribution-legend" aria-label="Stock z-scores">
+            <details class="pick-details"><summary>Returns and z-scores for all ${validStocks.length} picks</summary><div class="distribution-legend" aria-label="Stock z-scores">
                 ${distributionLegend}
-            </div>
+            </div></details>
         </div>
     `;
 
@@ -2349,7 +2278,7 @@ function isMarketOpen() {
     const time = hour * 60 + minute; // Time in minutes since midnight
     
     // Market is closed on weekends
-    if (day === 0 || day === 6) {
+    if (!competitionSeason.isTradingDay(et)) {
         return false;
     }
     
@@ -2395,7 +2324,7 @@ async function loadIndexes() {
         }
         
         try {
-            localStorage.setItem('stock_competition_indexes', JSON.stringify(data));
+            localStorage.setItem(`stock_competition_${competitionSeason.year}_indexes`, JSON.stringify(data));
         } catch (error) {
             console.log('Unable to cache index data:', error.message);
         }
@@ -2491,7 +2420,7 @@ function renderDividends(data) {
     const nonPayers = data.filter(d => !d.totalPerShare || d.totalPerShare <= 0);
 
     if (payers.length === 0) {
-        container.innerHTML = `<div class="empty-state"><p>No dividends paid in 2026 yet.</p></div>`;
+        container.innerHTML = `<div class="empty-state"><p>No dividends paid in ${competitionSeason.year} yet.</p></div>`;
         return;
     }
 
@@ -2516,7 +2445,7 @@ function renderDividends(data) {
     }).join('');
 
     const footnote = nonPayers.length > 0
-        ? `<p class="dividends-footnote">No 2026 dividends: ${nonPayers.map(d => `${escapeHtml(d.symbol)} (${escapeHtml(d.name)})`).join(', ')}</p>`
+        ? `<details class="pick-details"><summary>No dividends recorded (${nonPayers.length})</summary><p class="dividends-footnote">${nonPayers.map(d => `${escapeHtml(d.symbol)} (${escapeHtml(d.name)})`).join(', ')}</p></details>`
         : '';
 
     container.innerHTML = `
