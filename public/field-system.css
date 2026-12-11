@@ -135,7 +135,7 @@ body { font-family: var(--field-sans); }
 .hero-section .snapshot-metrics span { color: var(--hero-muted); font: 500 .65rem var(--field-mono); }
 .hero-section .snapshot-metrics strong { color: var(--hero-ink); font: 650 clamp(.88rem, 2vw, 1.22rem) var(--field-mono); }
 .dashboard-grid { gap: clamp(18px, 2.8vw, 38px); }
-.editorial-heading, #race .section-heading, #standings .section-heading { align-items: end; gap: 6px 13px; margin-bottom: 11px; border-top: 1px solid var(--field-rule); padding-top: 11px; }
+.editorial-heading, #race .section-heading, #standings .section-heading { flex-direction: row; flex-wrap: wrap; align-items: end; gap: 6px 13px; margin-bottom: 11px; border-top: 1px solid var(--field-rule); padding-top: 11px; }
 .section-code { display: block; margin-bottom: 5px; color: var(--text-secondary); }
 .editorial-heading h2, #race h2, #standings h2, .week-brief .week-brief-heading h2 {
     margin: 0;
