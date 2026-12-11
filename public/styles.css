@@ -2757,3 +2757,47 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .return-spread-table-wrap { max-height: 260px; }
     .return-wheel-ticker { font-size: 18px; }
 }
+
+/* Mobile All picks: current returns first, individual history on demand. */
+.mobile-race-rankings { display: none; }
+@media (max-width: 760px) {
+    #race .is-all-picks :is(.race-numbers, .chart-container, .race-scale, .performance-key) {
+        display: none;
+    }
+    #race .is-all-picks .mobile-race-rankings { display: block; padding: 7px 13px 13px; }
+    .mobile-race-caption { color: var(--text-secondary); font-size: .73rem; margin: 3px 0 7px; }
+    .mobile-race-rankings ol { list-style: none; margin: 0; padding: 0; }
+    .mobile-race-rankings li + li { border-top: 1px solid var(--border-color); }
+    .mobile-race-rankings summary {
+        display: grid;
+        grid-template-columns: 3.4rem minmax(0, 1fr) 4.15rem .5rem;
+        align-items: center;
+        gap: clamp(4px, 1.5vw, 8px);
+        min-height: 44px;
+        list-style: none;
+        cursor: pointer;
+        font-size: .82rem;
+        font-variant-numeric: tabular-nums;
+    }
+    .mobile-race-rankings summary::-webkit-details-marker { display: none; }
+    .mobile-race-rankings summary:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+    .mobile-race-ticker { font-weight: 700; overflow-wrap: anywhere; }
+    .mobile-race-rankings strong { text-align: right; white-space: nowrap; }
+    .mobile-race-rankings strong.gain { color: var(--color-positive); }
+    .mobile-race-rankings strong.loss { color: var(--color-negative); }
+    .mobile-race-track { position: relative; display: block; height: 18px; }
+    .mobile-race-track::before {
+        position: absolute; content: ''; top: 0; bottom: 0; left: var(--bar-zero);
+        border-left: 1px solid var(--text-tertiary); z-index: 1;
+    }
+    .mobile-race-track i { position: absolute; top: 5px; left: var(--bar-start); width: var(--bar-width); height: 8px; border-radius: 2px; }
+    .mobile-race-track .gain { background: var(--color-positive); }
+    .mobile-race-track .loss { background: var(--color-negative); }
+    .mobile-race-chevron { width: 5px; height: 5px; transform: rotate(45deg); border-right: 1px solid var(--text-secondary); border-bottom: 1px solid var(--text-secondary); }
+    .mobile-race-rankings details[open] .mobile-race-chevron { transform: rotate(225deg); }
+    .mobile-race-history { color: var(--text-secondary); background: var(--bg-tertiary); padding: 8px 9px 4px; margin-bottom: 7px; border-radius: 6px; font-size: .72rem; }
+    .mobile-race-history svg { width: 100%; display: block; }
+    .mobile-race-history-zero { stroke: var(--text-tertiary); stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+    .mobile-race-history polyline { fill: none; stroke: var(--color-positive); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .mobile-race-history circle { fill: var(--color-positive); }
+}
