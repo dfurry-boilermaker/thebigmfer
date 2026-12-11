@@ -34,6 +34,10 @@ Real-time stock competition tracker with YTD performance, interactive charts, an
 
 For the 2027 competition, deploy the confirmed picks in `managers.json` and change `year` in `public/season.js` to 2027 together at the start of the season. The year controls chart dates, prior-year closing prices, dividend history, page labels, and cache keys. Both 2026 and 2027 exchange calendars are included.
 
+### 2027 pick claims
+
+Append confirmed calls to `public/2027-picks.json` in the order they were made. Each entry has a `manager` and a `ticker`. The earliest entry owns a ticker, ignoring capitalization and a leading dollar sign. This preseason board is separate from the scored roster and is displayed through December 31, 2026, New York time.
+
 ## Deployment
 
 **Vercel** (recommended):
