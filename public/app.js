@@ -323,6 +323,7 @@ function renderSeasonSummary(data) {
 }
 
 function renderLeaderboard(data) {
+    renderReturnSpread(data);
     if (!data || data.length === 0) {
         console.warn('No data to render');
         leaderboard.innerHTML = `
@@ -1464,6 +1465,86 @@ function formatSignedPercentValue(value, decimals = 1) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
     const number = Number(value);
     return `${number >= 0 ? '+' : ''}${number.toFixed(decimals)}%`;
+}
+
+
+function returnSpreadGeometry(picks) {
+    const high = Math.max(0, ...picks.map(pick => pick.changePercent));
+    const low = Math.min(0, ...picks.map(pick => pick.changePercent));
+    const scale = high === low ? 0 : 164 / (high - low);
+    const zero = scale === 0 ? 128 : 50 - low * scale;
+    return { zero, radius: value => zero + value * scale };
+}
+
+function renderReturnSpread(data) {
+    const container = document.getElementById('returnSpread');
+    if (!container) return;
+    const picks = (Array.isArray(data) ? data : [])
+        .filter(pick => pick && Number.isFinite(pick.changePercent) && pick.symbol)
+        .sort((a, b) => b.changePercent - a.changePercent);
+    if (!picks.length) {
+        container.innerHTML = '<p class="return-spread-note">The chart appears when year-to-date returns are available.</p>';
+        return;
+    }
+
+    const first = picks[0], last = picks[picks.length - 1];
+    const { zero, radius } = returnSpreadGeometry(picks);
+    const step = 2 * Math.PI / picks.length;
+    const gap = Math.min(0.035, step * 0.16);
+    const fmt = number => number.toFixed(2);
+    const point = (r, angle) => `${fmt(290 + r * Math.cos(angle))} ${fmt(290 + r * Math.sin(angle))}`;
+    const colors = value => value > 0 ? 'gain' : value < 0 ? 'loss' : 'flat';
+    const segments = [], guides = [], labels = [];
+    picks.forEach((pick, index) => {
+        const value = pick.changePercent, ticker = escapeHtml(pick.symbol);
+        const start = -Math.PI / 2 + index * step + gap / 2;
+        const end = start + step - gap, mid = (start + end) / 2;
+        const large = end - start > Math.PI ? 1 : 0;
+        const inner = Math.min(zero, radius(value)), outer = Math.max(zero, radius(value));
+        const tip = `<title>${ticker}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
+        if (value !== 0) {
+            segments.push(`<path class="${colors(value)}" d="M ${point(outer, start)} A ${fmt(outer)} ${fmt(outer)} 0 ${large} 1 ${point(outer, end)} L ${point(inner, end)} A ${fmt(inner)} ${fmt(inner)} 0 ${large} 0 ${point(inner, start)} Z">${tip}</path>`);
+        } else {
+            segments.push(`<path class="flat" d="M ${point(zero, start)} A ${fmt(zero)} ${fmt(zero)} 0 ${large} 1 ${point(zero, end)}">${tip}</path>`);
+        }
+        const labelRadius = picks.length > 18 && index % 2 ? 255 : 231;
+        guides.push(`<path class="return-wheel-guide" d="M ${point(outer + 4, mid)} L ${point(labelRadius - 13, mid)}"/>`);
+        const [x, y] = point(labelRadius, mid).split(' ');
+        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}</text>`);
+    });
+
+    const board = picks.map(pick => `<tr><th scope="row">${escapeHtml(pick.symbol)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
+    const spread = picks.length > 1
+        ? `<strong>${(first.changePercent - last.changePercent).toFixed(1)} <small>pts</small></strong>
+           <span>from ${escapeHtml(first.symbol)} to ${escapeHtml(last.symbol)}</span>`
+        : '<span>Only one pick has a YTD return so far.</span>';
+
+    container.innerHTML = `
+        <figure class="return-wheel">
+            <svg viewBox="0 0 580 580" role="img" aria-labelledby="returnWheelTitle returnWheelDesc">
+                <title id="returnWheelTitle">YTD returns by ticker</title>
+                <desc id="returnWheelDesc">Growth extends outward and losses inward from the dashed zero line. Distance from zero is linear. Exact percentages are in the table.</desc>
+                ${segments.join('')}
+                <circle class="return-wheel-zero" cx="290" cy="290" r="${fmt(zero)}" fill="none"/>
+                ${guides.join('')}
+                ${labels.join('')}
+                <text class="return-wheel-center" x="290" y="285">YTD</text>
+                <text class="return-wheel-subtitle" x="290" y="307">RETURNS</text>
+            </svg>
+            <figcaption><span class="return-wheel-legend"><i class="gain"></i> Gains out</span>
+                <span class="return-wheel-legend"><i class="loss"></i> Losses in</span>
+                <span class="return-wheel-legend"><i class="zero"></i> 0% line</span></figcaption>
+        </figure>
+        <div class="return-spread-details">
+            <div class="return-spread-gap">${spread}</div>
+            <div class="return-spread-table-wrap" tabindex="0" role="region" aria-label="Exact YTD returns">
+                <table class="return-spread-table">
+                    <caption class="return-spread-sr">Exact YTD returns, highest to lowest</caption>
+                    <thead><tr><th scope="col">Ticker</th><th scope="col">YTD return</th></tr></thead>
+                    <tbody>${board}</tbody>
+                </table>
+            </div>
+        </div>`;
 }
 
 function renderStats(chartData, currentData) {
