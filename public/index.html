@@ -1,20 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#f8f8f6">
+    <meta name="theme-color" content="#101114">
     <meta name="description" content="The annual stock picking competition. Follow the standings, the race, and every manager's pick.">
     <title>The Big MFer — Stock Competition</title>
     <link rel="icon" type="image/webp" href="bull.logo.webp">
     <link rel="apple-touch-icon" href="bull.logo.webp">
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="field-system.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
+    <a class="skip-link" href="#top">Skip to the competition</a>
     <div class="container">
         <header class="site-header">
             <a class="brand" href="#top" aria-label="The Big MFer, back to top">
@@ -36,14 +38,17 @@
             </button>
         </header>
 
-        <main id="top" class="main-content">
+        <main id="top" class="main-content" tabindex="-1">
             <section class="hero-section" aria-labelledby="heroTitle">
                 <div class="hero-copy">
-                    <span class="eyebrow">SEASON <span data-year></span></span>
-                    <h1 id="heroTitle"><span class="wide-title">Stock competition</span><span class="phone-title">The front-runner</span></h1>
-                    <p>Year-to-date performance for every pick.</p>
+                    <span class="eyebrow"><i></i> Season <span data-year></span></span>
+                    <h1 id="heroTitle"><span class="wide-title">Stock<br>competition.</span><span class="phone-title">The front-runner</span></h1>
+                    <p>One pick per manager. One year to beat the field.</p>
                 </div>
                 <div id="mobileLeader" class="mobile-leader" aria-live="polite"><p>Loading the standings…</p></div>
+                <div class="hero-field" aria-hidden="true">
+                    <span class="hero-field-label"><b>FIG. 01</b><span>THE BIG MFER / SEASON BOARD</span></span>
+                </div>
                 <div id="seasonSnapshot" class="season-snapshot" aria-live="polite">
                     <span class="snapshot-label">THE SEASON SO FAR</span>
                     <div class="snapshot-loading">Loading the latest standings…</div>
@@ -53,7 +58,7 @@
             <div class="dashboard-grid">
                 <section id="race" class="chart-section" aria-labelledby="raceTitle">
                     <div class="section-heading editorial-heading race-heading">
-                        <div><h2 id="raceTitle">Performance</h2></div>
+                        <div><span class="section-code" aria-hidden="true">01 / The race</span><h2 id="raceTitle">Performance</h2></div>
                     </div>
                     <div class="chart-panel">
                         <div class="race-toolbar"><div class="race-modes" role="group" aria-label="Performance chart view"><button type="button" data-mode="overview" aria-pressed="true">Overview</button><button type="button" data-mode="all" aria-pressed="false">All picks</button></div></div>
@@ -66,7 +71,7 @@
 
                 <section id="standings" class="leaderboard-section" aria-labelledby="standingsTitle">
                     <div class="section-heading editorial-heading standings-heading">
-                        <div><h2 id="standingsTitle">Standings</h2></div>
+                        <div><span class="section-code" aria-hidden="true">02 / The field</span><h2 id="standingsTitle">Standings</h2></div>
                         <span class="compact-standings-key">YTD return · Tap for thesis</span>
                     </div>
                     <p class="standings-hint">Select a row to read the manager’s thesis.</p>
@@ -92,7 +97,7 @@
 
             <section id="draft" aria-labelledby="draftTitle" hidden>
                 <div class="section-heading editorial-heading">
-                    <h2 id="draftTitle">2027 pick claims</h2>
+                    <div><span class="section-code" aria-hidden="true">03 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
                     <span id="claimCount"></span>
                 </div>
                 <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>
@@ -101,7 +106,7 @@
             </section>
 
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
-                <div class="section-heading editorial-heading"><div><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">04 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
                         <h3 id="returnSpreadTitle">YTD return spread</h3>
@@ -117,7 +122,7 @@
             </section>
 
             <section id="dividends-section" class="dividends-section" aria-labelledby="dividendsTitle">
-                <div class="section-heading editorial-heading"><div><h2 id="dividendsTitle">Dividends</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">05 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
                 <div id="dividends" class="dividends"><div class="loading">Loading dividend data…</div></div>
             </section>
         </main>
