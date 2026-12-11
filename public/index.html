@@ -23,6 +23,7 @@
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="#race">The race</a>
+                <a href="#draft" id="draftLink" hidden>2027 picks</a>
                 <a href="#standings">Standings</a>
                 <a href="#insights">Insights</a>
                 <a href="#dividends-section">Dividends</a>
@@ -56,6 +57,16 @@
                     <span class="section-aside">Year-to-date returns</span>
                 </div>
                 <div id="podium" class="podium-grid" aria-live="polite"><div class="loading">Loading the leaders…</div></div>
+            </section>
+
+            <section id="draft" aria-labelledby="draftTitle" hidden>
+                <div class="section-heading editorial-heading">
+                    <h2 id="draftTitle">2027 pick claims</h2>
+                    <span id="claimCount"></span>
+                </div>
+                <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>
+                <p id="draftStatus" role="status">Loading claims…</p>
+                <div id="draftList"></div>
             </section>
 
             <div class="dashboard-grid">
@@ -120,6 +131,7 @@
         <footer class="site-footer"><span>THE BIG MFER · <span data-year></span> SEASON</span><span>For bragging rights, not investment advice.</span></footer>
     </div>
     <script src="season.js"></script>
+    <script src="draft.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

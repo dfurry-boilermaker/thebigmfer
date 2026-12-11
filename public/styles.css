@@ -2590,3 +2590,11 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 .rank-trend strong, .rank-trend span { display: block; font-size: .8rem; }
 .rank-trend span { color: var(--text-secondary); overflow-wrap: anywhere; }
 .rank-trend svg { display: block; width: 100%; margin-top: 6px; }
+
+#draft[hidden], #draftLink[hidden] { display: none; }
+#claimCount, #draftStatus { color: var(--text-secondary); font-size: .85rem; }
+#draftList ol { margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0 24px; list-style: none; }
+#draftList li { display: grid; grid-template-columns: 2rem minmax(4rem, auto) 1fr; align-items: baseline; gap: 8px; padding: 10px 0; border-top: 1px solid var(--border-color); font-variant-numeric: tabular-nums; }
+#draftList li span:first-child { color: var(--text-secondary); font-size: .8rem; }
+#draftList li span:last-child { text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 760px) { .site-nav { flex-wrap: wrap; } }
