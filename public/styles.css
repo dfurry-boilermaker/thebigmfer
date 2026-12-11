@@ -2595,6 +2595,8 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     color: inherit;
     font: 600 1.3rem/1.2 Georgia, 'Times New Roman', serif;
     letter-spacing: -.02em;
+    text-transform: none;
+    opacity: 1;
 }
 .week-brief-heading > span {
     color: #d8fa84;
