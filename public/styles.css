@@ -2636,3 +2636,71 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
         border-block-start: 1px solid var(--border-color);
     }
 }
+
+/* Race-first desktop layout. Preserve the existing visual order on phones/tablets. */
+@media (max-width: 900px) {
+    .main-content { reading-flow: flex-visual; }
+    .main-content > .dashboard-grid { order: 1; }
+    .main-content > .insights-section, .main-content > .dividends-section { order: 2; }
+}
+
+@media (min-width: 901px) {
+    .container { max-width: 1440px; padding-inline: clamp(24px, 3.3vw, 48px); }
+    .main-content { gap: 32px; padding-top: 22px; }
+    .hero-section {
+        grid-template-columns: minmax(0, 1fr) minmax(330px, auto);
+        gap: 24px;
+        padding: 14px 0 16px;
+        border-top: 0;
+    }
+    .hero-copy h1 {
+        margin: 3px 0 2px;
+        font-size: clamp(1.75rem, 2.8vw, 2.65rem);
+    }
+    .hero-copy p { margin: 0; font-size: .8rem; }
+    .season-snapshot { padding-inline-start: 24px; }
+    .season-snapshot .snapshot-label,
+    .season-snapshot .snapshot-leader { display: none; }
+    .season-snapshot .snapshot-metrics { gap: clamp(12px, 2vw, 26px); }
+    .snapshot-metrics strong { color: var(--text-primary); }
+
+    .dashboard-grid {
+        grid-template-columns: minmax(0, 2.3fr) minmax(280px, 1fr);
+        gap: clamp(18px, 2.35vw, 32px);
+    }
+    .dashboard-grid .leaderboard-section { order: 0; }
+    #race .section-heading, #standings .section-heading { margin-bottom: 11px; }
+    #race h2 { font-size: clamp(1.6rem, 2.35vw, 2.15rem); }
+    #standings h2 { font-size: 1.32rem; }
+    #standings .standings-hint { margin: 0 0 9px; color: var(--text-secondary); }
+    #race .chart-panel {
+        border-radius: 12px;
+        border-top: 3px solid var(--color-positive);
+    }
+    #race .chart-container { height: clamp(340px, 48vh, 480px); min-height: 0; }
+    #standings .leaderboard {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        border-radius: 10px;
+        background: var(--bg-secondary);
+        max-block-size: clamp(355px, 58vh, 575px);
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+    }
+    #standings .leaderboard-item:not(:last-child) { border-bottom: 1px solid var(--leaderboard-border); }
+    #standings .leaderboard-item:focus-visible { outline-offset: -3px; }
+    #race, #standings, #weeklyRecap, #draft { scroll-margin-block-start: 16px; }
+
+    /* The first rows in Standings already show the podium on desktop. */
+    .main-content > .podium-section { display: none; }
+    .main-content > .week-brief { margin: 6px 0 0; }
+    .week-brief .week-brief-heading {
+        margin: 0;
+        border-bottom-color: var(--border-color);
+        background: var(--bg-tertiary);
+        color: var(--text-primary);
+    }
+    .week-brief .week-brief-heading > span { color: var(--text-secondary); }
+    #draft { padding-block-start: 16px; border-top: 1px solid var(--border-color); }
+}
