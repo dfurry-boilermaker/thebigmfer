@@ -146,6 +146,8 @@ async function loadLeaderboard() {
             return;
         }
         
+        const mobileLeader = document.getElementById('mobileLeader');
+        if (!mobileLeader.dataset.loaded) mobileLeader.textContent = 'Standings are temporarily unavailable.';
         leaderboard.innerHTML = `<div class="error-message">Failed to load data. Please try again later.</div>`;
     }
 }
@@ -256,6 +258,30 @@ function getBenchmarkYtd(symbol = 'SPY') {
     }
 }
 
+function leaderTrend(history, leader) {
+    if (!history || !Array.isArray(history.timestamps) || !Array.isArray(history.data)) return '';
+    const series = history.timestamps.map((time, i) => ({ time, value: history.data[i] }))
+        .filter(p => Number.isFinite(p.time) && Number.isFinite(p.value))
+        .sort((a, b) => a.time - b.time);
+    if (series.length < 2 || series[0].time === series[series.length - 1].time) return '';
+    const start = series[0].time;
+    const end = series[series.length - 1].time;
+    const low = Math.min(0, ...series.map(p => p.value));
+    const high = Math.max(0, ...series.map(p => p.value));
+    const y = value => 76 - (value - low) * 69 / (high - low || 1);
+    const path = series.map((p, i) => (i ? 'L' : 'M') + (2 + 316 * (p.time - start) / (end - start)).toFixed(1)
+        + ' ' + y(p.value).toFixed(1)).join(' ');
+    const date = time => new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    return `<figure class="leader-trend">
+        <svg viewBox="0 0 320 84" preserveAspectRatio="none" role="img" aria-label="${escapeHtml(leader.symbol)} price return from ${date(start)} through ${date(end)}">
+            <path d="${path} L318 83 L2 83 Z" fill="currentColor" opacity=".09"/>
+            <path d="M2 ${y(0)} H318" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5"/>
+            <path d="${path}" fill="none" stroke="currentColor" stroke-width="2.1" vector-effect="non-scaling-stroke"/>
+            <circle cx="318" cy="${y(series[series.length-1].value)}" r="2" fill="currentColor"/>
+        </svg><figcaption><span>${date(start)}</span><span>Price return</span><span>${date(end)}</span></figcaption>
+    </figure>`;
+}
+
 function renderSeasonSummary(data) {
     const snapshot = document.getElementById('seasonSnapshot');
     const podium = document.getElementById('podium');
@@ -274,6 +300,17 @@ function renderSeasonSummary(data) {
         : (ranked[middle - 1].changePercent + ranked[middle].changePercent) / 2;
     const spyYtd = getBenchmarkYtd('SPY');
     const aboveSpy = spyYtd === null ? null : ranked.filter(item => item.changePercent > spyYtd).length;
+
+    const mobile = document.getElementById('mobileLeader');
+    const history = window.lastChartData?.data?.find(pick => pick.symbol === leader.symbol);
+    mobile.dataset.loaded = 'true';
+    mobile.innerHTML = `
+        <div class="leader-score"><div><strong class="leader-symbol">${escapeHtml(leader.symbol)}</strong>
+            <span class="leader-manager">${escapeHtml(leader.name)}</span></div>
+            <div class="leader-return"><strong>${formatSignedPercentValue(leader.changePercent)}</strong><span>YTD return</span></div></div>
+        ${leaderTrend(history, leader)}
+        <div class="leader-foot"><span>${gap === null ? 'Only ranked pick' : gap === 0 ? 'Tied with ' + escapeHtml(ranked[1].symbol) : '<b>' + gap.toFixed(1) + ' pts</b> ahead of ' + escapeHtml(ranked[1].symbol)}</span>
+            <a href="#race">View race <span aria-hidden="true">↗</span></a></div>`;
 
     snapshot.innerHTML = `
         <span class="snapshot-label">At a glance</span>
