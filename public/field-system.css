@@ -72,9 +72,17 @@ body { font-family: var(--field-sans); }
 [data-theme="dark"] .theme-toggle-handle { transform: translateX(20px); }
 .main-content { gap: clamp(24px, 4vw, 48px); padding-top: 18px; }
 .hero-section {
-    --hero-ink: #f2f4f8;
-    --hero-muted: #b7bfcc;
-    --hero-line: #414754;
+    --hero-ink: var(--text-primary);
+    --hero-muted: var(--text-secondary);
+    --hero-line: #b6bfca;
+    --hero-edge: #aab4c1;
+    --hero-grid: rgb(72 88 115 / .12);
+    --hero-accent: #176344;
+    --hero-mark: #485972;
+    --hero-glow: #dce3ec;
+    --hero-mid: #edf0f4;
+    --hero-base: #f8f9fb;
+    --hero-art-filter: grayscale(1) invert(.84);
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -86,9 +94,22 @@ body { font-family: var(--field-sans); }
     row-gap: 20px;
     padding: clamp(22px, 3.1vw, 47px);
     color: var(--hero-ink);
-    border: 1px solid #4b5260;
+    border: 1px solid var(--hero-edge);
     border-radius: 0;
-    background: radial-gradient(ellipse at 79% 22%, #282e39 0, #13161c 52%, #101114 82%);
+    background: radial-gradient(ellipse at 79% 22%, var(--hero-glow) 0, var(--hero-mid) 52%, var(--hero-base) 82%);
+}
+[data-theme="dark"] .hero-section {
+    --hero-ink: #f2f4f8;
+    --hero-muted: #b7bfcc;
+    --hero-line: #414754;
+    --hero-edge: #4b5260;
+    --hero-grid: rgb(174 189 216 / .07);
+    --hero-accent: #d7f8e3;
+    --hero-mark: #d4def0;
+    --hero-glow: #282e39;
+    --hero-mid: #13161c;
+    --hero-base: #101114;
+    --hero-art-filter: none;
 }
 .hero-section::before {
     content: "";
@@ -96,8 +117,8 @@ body { font-family: var(--field-sans); }
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background: repeating-linear-gradient(90deg, transparent 0 39px, rgb(174 189 216 / .07) 39px 40px),
-                repeating-linear-gradient(0deg, transparent 0 39px, rgb(174 189 216 / .07) 39px 40px);
+    background: repeating-linear-gradient(90deg, transparent 0 39px, var(--hero-grid) 39px 40px),
+                repeating-linear-gradient(0deg, transparent 0 39px, var(--hero-grid) 39px 40px);
 }
 .hero-copy { grid-area: copy; position: relative; }
 .hero-copy .eyebrow, .section-code, .hero-field-label {
@@ -106,7 +127,7 @@ body { font-family: var(--field-sans); }
     letter-spacing: .13em;
 }
 .hero-copy .eyebrow { color: var(--hero-muted); gap: 7px; }
-.eyebrow i { width: 6px; height: 6px; background: #d4def0; }
+.eyebrow i { width: 6px; height: 6px; background: var(--hero-mark); }
 .hero-copy h1 {
     margin: 9px 0 10px;
     color: var(--hero-ink);
@@ -122,9 +143,18 @@ body { font-family: var(--field-sans); }
     display: flex;
     align-items: end;
     justify-content: flex-end;
-    background: url('field-study.svg') center center / contain no-repeat;
     border-block: 1px solid var(--hero-line);
 }
+.hero-field::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url('field-study.svg') center center / contain no-repeat;
+    filter: var(--hero-art-filter);
+}
+.hero-field::before, .hero-field-label { z-index: 1; }
+.hero-field-label { position: relative; }
 .hero-field::before { content: "+"; color: var(--hero-muted); position: absolute; left: -3px; top: -10px; font: 16px var(--field-mono); }
 .hero-field-label { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 12px; padding: 6px 0; color: var(--hero-muted); font-size: .57rem; }
 .hero-field-label b { color: var(--hero-ink); }
@@ -208,8 +238,8 @@ body { font-family: var(--field-sans); }
     .hero-copy .eyebrow { font-size: .59rem; }
     .mobile-leader > p { padding-block: 10px; color: var(--hero-muted); }
     .leader-symbol, .leader-return strong { font-family: var(--field-sans); }
-    .leader-return strong { color: #d7f8e3; }
-    .leader-trend, .leader-foot a { color: #d7f8e3; }
+    .leader-return strong { color: var(--hero-accent); }
+    .leader-trend, .leader-foot a { color: var(--hero-accent); }
     .leader-manager, .leader-return span, .leader-trend figcaption, .leader-foot > span { color: var(--hero-muted); font-family: var(--field-mono); }
     .leader-foot > span { font-size: .68rem; }
     .leader-trend { margin-top: 5px; }
