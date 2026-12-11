@@ -1993,36 +1993,6 @@ section h2 {
     }
 }
 
-/* Weekly recap line under the header */
-.weekly-recap {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    margin: -16px 0 28px;
-}
-
-.weekly-recap[hidden] {
-    display: none;
-}
-
-.weekly-recap-text {
-    min-width: 0;
-    text-align: left;
-}
-
-.weekly-recap-item {
-    display: inline;
-}
-
-.weekly-recap-item + .weekly-recap-item::before {
-    content: '\00b7';
-    margin: 0 8px;
-    color: var(--text-tertiary);
-}
-
 /* Rank change vs one week ago */
 .rank-delta {
     font-size: 0.6875rem;
@@ -2074,31 +2044,6 @@ section h2 {
         display: none;
     }
 
-    .weekly-recap {
-        font-size: 0.6875rem;
-        margin: -12px 0 20px;
-        align-items: flex-start;
-        justify-content: flex-start;
-    }
-
-    .weekly-recap-label {
-        margin-top: 1px;
-    }
-
-    /* Stack insights one per line on mobile */
-    .weekly-recap-item {
-        display: block;
-    }
-
-    .weekly-recap-item::before {
-        content: '\00b7';
-        margin-right: 6px;
-        color: var(--text-tertiary);
-    }
-
-    .weekly-recap-item + .weekly-recap-item::before {
-        margin: 0 6px 0 0;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2109,20 +2054,6 @@ section h2 {
         animation-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
-}
-
-.weekly-recap-label {
-    display: inline-block;
-    flex-shrink: 0;
-    padding: 2px 8px;
-    border: 1px solid var(--border-color);
-    background: var(--bg-secondary);
-    color: var(--text-tertiary);
-    font-size: 0.625rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    vertical-align: 1px;
 }
 
 
@@ -2508,29 +2439,13 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 }
 
 /* Competition details */
-.weekly-recap {
-    justify-content: flex-start;
-    margin: -28px 0 0;
-    padding: 0;
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    color: var(--text-secondary);
-    font-size: .78rem;
-}
-.weekly-recap-label { padding: 0; color: var(--text-secondary); border: 0; background: transparent; font-size: .78rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .leaderboard-item .manager-info { flex-wrap: wrap; }
 .leaderboard-item .race-note { flex-basis: 100%; font-size: .65rem; }
 .leaderboard-item .rank-delta { font-size: .66rem; }
 .dividend-list { border: 1px solid var(--border-color); border-radius: 0; overflow: hidden; }
 .dividend-row { background: var(--bg-secondary); }
 .site-footer { font-size: .72rem; font-weight: 400; letter-spacing: 0; }
-@media (max-width: 760px) {
-    .weekly-recap { margin: -20px 0 0; }
-}
 @media (max-width: 480px) {
-    .weekly-recap { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; }
-    .weekly-recap-text { width: 100%; }
     .leaderboard-item .race-note { display: none; }
 }
 
@@ -2620,7 +2535,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .podium-identity { flex-wrap: wrap; gap: 2px 5px; }
     .podium-card h3 { overflow-wrap: anywhere; font-size: .88rem; }
     .podium-card > strong { margin-top: auto; font-size: .95rem; }
-    .weekly-recap { margin: 0; }
 }
 
 .race-toolbar { padding: 14px 16px 0; }
@@ -2655,4 +2569,70 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .leaderboard-item .manager-name { grid-column: 1; grid-row: 2; color: var(--text-secondary); font-size: .78rem; font-weight: 500; white-space: normal; overflow-wrap: anywhere; }
     .leaderboard-item .rank-delta { grid-column: 2; grid-row: 1; }
     .leaderboard-item .race-note { grid-column: 1 / -1; }
+}
+
+/* Weekly race brief */
+.week-brief {
+    margin-block-start: -24px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.week-brief[hidden] { display: none; }
+.week-brief-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    padding: 12px 18px;
+    background: linear-gradient(125deg, #173c31, #09271f 85%);
+    color: #f5f8e9;
+}
+.week-brief-heading h2 {
+    margin: 0;
+    color: inherit;
+    font: 600 1.3rem/1.2 Georgia, 'Times New Roman', serif;
+    letter-spacing: -.02em;
+    text-transform: none;
+    opacity: 1;
+}
+.week-brief-heading > span {
+    color: #d8fa84;
+    font-size: .68rem;
+    font-weight: 650;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.week-brief-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.week-brief-item {
+    display: grid;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    padding: 13px 18px;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.week-brief-item + .week-brief-item { border-inline-start: 1px solid var(--border-color); }
+.week-brief-item strong { color: var(--text-primary); font-size: .73rem; font-weight: 700; }
+.week-brief-item > span { color: var(--text-secondary); font-size: .85rem; }
+@media (max-width: 760px) {
+    .week-brief { margin-block-start: 0; }
+    .week-brief-heading { padding: 11px 14px; }
+    .week-brief-heading h2 { font-size: 1.18rem; }
+    .week-brief-list { grid-auto-flow: row; grid-auto-columns: auto; }
+    .week-brief-item { padding: 9px 14px; gap: 2px; }
+    .week-brief-item + .week-brief-item {
+        border-inline-start: 0;
+        border-block-start: 1px solid var(--border-color);
+    }
 }

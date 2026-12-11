@@ -680,10 +680,11 @@ function updateDramaContext(chartData, currentData) {
     renderWeeklyRecap(dramaContext, currentData);
 }
 
-// Weekly recap shown under the header: always three short insights
+// Weekly recap shown under the header: up to three short insights
 function renderWeeklyRecap(context, currentData) {
     const recap = document.getElementById('weeklyRecap');
-    if (!recap) return;
+    const list = document.getElementById('weekBriefItems');
+    if (!recap || !list) return;
 
     if (!context || !currentData || !Array.isArray(currentData)) {
         recap.hidden = true;
@@ -698,7 +699,7 @@ function renderWeeklyRecap(context, currentData) {
     // 1. Biggest mover of the week
     if (context.biggestMover) {
         const mover = context.biggestMover;
-        insights.push(`${mover.symbol} (${mover.name}): ${formatSignedPercentValue(mover.move)} over 7 days`);
+        insights.push({ label: 'Biggest move', text: `${mover.symbol} (${mover.name}): ${formatSignedPercentValue(mover.move)} over 7 days` });
     }
 
     // 2. Top-3 takeover, falling back to the biggest comeback anywhere in the field
@@ -721,7 +722,7 @@ function renderWeeklyRecap(context, currentData) {
         const newRank = context.ranksNow[comeback.symbol];
         rankInsight = `${comeback.name}: up ${comeback.rankDelta} place${comeback.rankDelta === 1 ? '' : 's'} to #${newRank}`;
     }
-    if (rankInsight) insights.push(rankInsight);
+    if (rankInsight) insights.push({ label: 'Rank change', text: rankInsight });
 
     // 3. Leader's grip on first place
     if (sorted.length > 0) {
@@ -731,9 +732,9 @@ function renderWeeklyRecap(context, currentData) {
             ? Object.values(context.daysInLead).reduce((a, b) => a + b, 0)
             : 0;
         if (leadDays && totalDays > 0) {
-            insights.push(`${leader.name} (${leader.symbol}): first on ${leadDays} of ${totalDays} trading days`);
+            insights.push({ label: 'Season leader', text: `${leader.name} (${leader.symbol}): first on ${leadDays} of ${totalDays} trading days` });
         } else {
-            insights.push(`${leader.name} (${leader.symbol}): currently first`);
+            insights.push({ label: 'Season leader', text: `${leader.name} (${leader.symbol}): currently first` });
         }
     }
 
@@ -747,7 +748,7 @@ function renderWeeklyRecap(context, currentData) {
             }
         }
         if (tightest) {
-            insights.push(`#${tightest.upper} and #${tightest.lower}: ${tightest.gap.toFixed(1)} pts apart`);
+            insights.push({ label: 'Closest race', text: `#${tightest.upper} and #${tightest.lower}: ${tightest.gap.toFixed(1)} pts apart` });
         }
     }
 
@@ -756,10 +757,9 @@ function renderWeeklyRecap(context, currentData) {
         return;
     }
 
-    const items = insights.slice(0, 3)
-        .map(text => `<span class="weekly-recap-item">${escapeHtml(text)}.</span>`)
+    list.innerHTML = insights.slice(0, 3)
+        .map(({ label, text }) => `<li class="week-brief-item"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(text)}.</span></li>`)
         .join('');
-    recap.innerHTML = `<span class="weekly-recap-label">This Week</span><span class="weekly-recap-text">${items}</span>`;
     recap.hidden = false;
 }
 
