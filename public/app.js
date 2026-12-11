@@ -1348,15 +1348,19 @@ function renderChart(chartData, currentData) {
 
     const key = document.getElementById('performanceKey');
     const headline = document.getElementById('raceLead');
+    const mobileRankings = document.getElementById('mobileRaceRankings');
+    mobileRankings.closest('.chart-panel').classList.toggle('is-all-picks', raceMode === 'all');
     key.replaceChildren();
     if (!datasets.length) {
         headline.textContent = 'Waiting for price history.';
+        mobileRankings.textContent = headline.textContent;
         return;
     }
     const lastReturn = series => series.data[series.data.length - 1].rawReturn;
     const ranked = [...datasets].sort((a, b) => lastReturn(b) - lastReturn(a));
     const leader = ranked[0];
     const overview = raceMode === 'overview';
+    if (!overview) renderMobileRaceRankings(mobileRankings, ranked, lastReturn, indexToDateLabel);
     const scaleReturn = raw => overview ? raw : Math.asinh(raw / 20);
     // Calculate the daily median from the picks with a reported observation that session.
     const sessions = new Map();
@@ -1443,6 +1447,58 @@ function renderChart(chartData, currentData) {
         }
     });
     if (!overview) emphasizePick();
+}
+
+
+function mobilePickHistory(series, labels) {
+    const values = series.data;
+    const xs = values.map(point => point.x);
+    const returns = values.map(point => point.rawReturn);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const lowY = Math.min(-1, ...returns), highY = Math.max(1, ...returns);
+    const x = value => maxX === minX ? 150 : 6 + 288 * (value - minX) / (maxX - minX);
+    const y = value => 68 - 62 * (value - lowY) / (highY - lowY);
+    const points = values.map(point => `${x(point.x).toFixed(2)},${y(point.rawReturn).toFixed(2)}`).join(' ');
+    const final = values[values.length - 1];
+    const start = labels.get(minX), end = labels.get(maxX);
+    const dates = start && end ? (start === end ? start : start + ' to ' + end) : 'Season to date';
+    return `<div class="mobile-race-history">
+        <span>${escapeHtml(dates)} · linear scale · dashed line is 0%</span>
+        <svg viewBox="0 0 300 74" role="img" aria-label="${escapeHtml(series.symbol)} year-to-date price history">
+            <line class="mobile-race-history-zero" x1="6" x2="294" y1="${y(0)}" y2="${y(0)}"/>
+            <polyline points="${points}"/>
+            <circle cx="${x(final.x)}" cy="${y(final.rawReturn)}" r="2.6"/>
+        </svg>
+    </div>`;
+}
+
+function renderMobileRaceRankings(element, ranked, getReturn, labels) {
+    const openPick = element.querySelector('details[open]')?.dataset.symbol;
+    if (!ranked.length) {
+        element.textContent = 'Waiting for price history.';
+        return;
+    }
+
+    const values = ranked.map(getReturn);
+    const low = Math.min(-1, ...values), high = Math.max(1, ...values);
+    const position = value => (value - low) / (high - low) * 100;
+    const zero = position(0);
+    const rows = ranked.map((series, index) => {
+        const value = values[index], end = position(value), ticker = escapeHtml(series.symbol);
+        const color = value < 0 ? 'loss' : 'gain';
+        const open = series.symbol === openPick ? ' open' : '';
+        return `<li><details name="mobile-pick-history" data-symbol="${ticker}"${open}>
+            <summary>
+                <span class="mobile-race-ticker">${ticker}</span>
+                <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${Math.min(zero, end)}%;--bar-width:${Math.abs(end - zero)}%"></i></span>
+                <strong class="${color}">${formatSignedPercentValue(value)}</strong>
+                <span class="mobile-race-chevron" aria-hidden="true"></span>
+            </summary>
+            ${mobilePickHistory(series, labels)}
+        </details></li>`;
+    }).join('');
+    element.innerHTML = `<p class="mobile-race-caption">YTD return · Tap a pick for its price history</p>
+        <ol role="list" style="--bar-zero:${zero}%">${rows}</ol>`;
 }
 
 function emphasizePick() {
