@@ -30,7 +30,6 @@ function toggleTheme() {
     // Re-render chart with new theme colors if chart exists
     if (performanceChart && window.lastChartData && window.lastLeaderboardData) {
         renderChart(window.lastChartData, window.lastLeaderboardData);
-        renderBumpChart(window.lastChartData, window.lastLeaderboardData);
         renderStats(window.lastChartData, window.lastLeaderboardData);
     }
 }
@@ -816,7 +815,6 @@ async function loadChart() {
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
-            renderBumpChart(cachedChartData, cachedCurrentData);
             renderLeaderboard(cachedCurrentData);
             renderStats(cachedChartData, cachedCurrentData);
 
@@ -839,7 +837,6 @@ async function loadChart() {
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
-            renderBumpChart(cachedChartData, cachedCurrentData);
             renderLeaderboard(cachedCurrentData);
             renderStats(cachedChartData, cachedCurrentData);
         }
@@ -893,7 +890,6 @@ async function fetchChartData() {
     // Render the charts
     updateDramaContext(chartData, currentData);
     renderChart(chartData, currentData);
-    renderBumpChart(chartData, currentData);
     renderLeaderboard(currentData);
     renderStats(chartData, currentData);
 }
@@ -919,7 +915,6 @@ async function fetchChartInBackground() {
                 window.lastLeaderboardData = currentData;
                 updateDramaContext(chartData, currentData);
                 renderChart(chartData, currentData);
-                renderBumpChart(chartData, currentData);
                 renderLeaderboard(currentData);
                 renderStats(chartData, currentData);
                 
@@ -1469,76 +1464,6 @@ function formatSignedPercentValue(value, decimals = 1) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return '-';
     const number = Number(value);
     return `${number >= 0 ? '+' : ''}${number.toFixed(decimals)}%`;
-}
-
-function renderBumpChart(chartData, currentData) {
-    const grid = document.getElementById('rankGrid');
-    if (!grid || !chartData?.data?.length) return;
-
-    const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-    const isMobile = window.innerWidth < 768;
-
-    // Bucket each series to its last value per calendar day
-    const dayMap = new Map(); // dayKey -> { symbol: ytd }
-    chartData.data.forEach(stock => {
-        if (!Array.isArray(stock.timestamps) || !Array.isArray(stock.data)) return;
-        stock.timestamps.forEach((ts, i) => {
-            const dayKey = new Date(ts).toISOString().split('T')[0];
-            if (!dayMap.has(dayKey)) dayMap.set(dayKey, {});
-            dayMap.get(dayKey)[stock.name] = stock.data[i];
-        });
-    });
-    const dayKeys = [...dayMap.keys()].sort();
-    if (dayKeys.length === 0) return;
-
-    // Rank everyone per day, carrying forward the last known value so a
-    // stock with a missing day keeps a continuous line
-    const lastValue = {};
-    const ranksByDay = dayKeys.map(dayKey => {
-        const values = dayMap.get(dayKey);
-        Object.keys(values).forEach(symbol => { lastValue[symbol] = values[symbol]; });
-        const ranked = Object.keys(lastValue).sort((a, b) => lastValue[b] - lastValue[a]);
-        const ranks = {};
-        ranked.forEach((symbol, i) => { ranks[symbol] = i + 1; });
-        return ranks;
-    });
-
-    // Final day mirrors the leaderboard order (dividend-inclusive) when available
-    if (currentData && Array.isArray(currentData)) {
-        const sorted = currentData
-            .filter(s => s.changePercent !== null && s.changePercent !== undefined)
-            .sort((a, b) => b.changePercent - a.changePercent);
-        const lastRanks = ranksByDay[ranksByDay.length - 1];
-        if (sorted.length === Object.keys(lastRanks).length) {
-            const finalRanks = {};
-            sorted.forEach((s, i) => { finalRanks[s.name] = i + 1; });
-            ranksByDay[ranksByDay.length - 1] = finalRanks;
-        }
-    }
-
-    const finalRanks = ranksByDay[ranksByDay.length - 1];
-    const count = Object.keys(finalRanks).length;
-    const cards = chartData.data.map((stock, index) => {
-        const rank = finalRanks[stock.name];
-        if (rank === undefined) return null;
-        const points = [];
-        ranksByDay.forEach((ranks, day) => {
-            if (ranks[stock.name] === undefined) return;
-            points.push([
-                2 + 196 * day / Math.max(1, dayKeys.length - 1),
-                3 + 40 * (ranks[stock.name] - 1) / Math.max(1, count - 1)
-            ]);
-        });
-        const [x, y] = points[points.length - 1];
-        const path = points.map(([px, py], i) => (i ? 'L' : 'M') + px.toFixed(1) + ' ' + py.toFixed(1)).join(' ');
-        return { rank, html: `<div class="rank-trend">
-            <strong>#${rank} · ${escapeHtml(stock.symbol)}</strong><span>${escapeHtml(stock.name)}</span>
-            <svg viewBox="0 0 200 46" role="img" aria-label="Season rank for ${escapeHtml(stock.name)}, currently ${rank} of ${count}" style="color:${pickColor(index, currentTheme)}">
-                <path d="${path}" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
-                <circle cx="${x}" cy="${y}" r="2.5" fill="currentColor"/>
-            </svg></div>` };
-    }).filter(Boolean).sort((a, b) => a.rank - b.rank);
-    grid.innerHTML = cards.map(card => card.html).join('');
 }
 
 function renderStats(chartData, currentData) {
