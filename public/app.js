@@ -11,6 +11,9 @@ function pickColor(index, theme) {
 let focusedPick = null;
 let performancePicks = [];
 let performanceDates = new Map();
+let dailyDetails = new Map();
+let activePerformanceView = 'ytd';
+const intradayRequests = new Map();
 
 // Theme Management
 function initTheme() {
@@ -40,6 +43,7 @@ function applyTheme(theme) {
 // Initialize theme on page load
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
+    initPerformanceViews();
     const themeToggle = document.getElementById('themeToggle');
     if (themeToggle) {
         themeToggle.addEventListener('click', toggleTheme);
@@ -302,56 +306,146 @@ function renderCompetitionSummary(data) {
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
 }
 
-// Group by the exchange's date, not the viewer's timezone or the time we fetched the cache.
+// Use the same ranked rows in both views, but compare daily quotes only within one New York session.
+const easternDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+function easternSessionDate(time) {
+    const date = Object.fromEntries(easternDate.formatToParts(time).map(({ type, value }) => [type, value]));
+    return `${date.year}-${date.month}-${date.day}`;
+}
+const easternTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' });
+
 function renderDailyPerformance(data) {
     const status = document.getElementById('dailyStatus');
-    const chart = document.getElementById('dailyChart');
+    const chart = document.getElementById('dailyRaceRankings');
     if (!status || !chart) return;
     const picks = Array.isArray(data) ? data.filter(pick => pick && pick.symbol) : [];
     const valid = ({ dailySession }) => Number.isFinite(dailySession?.returnPct) && Number.isFinite(dailySession?.asOf)
         && dailySession.asOf > 0 && dailySession.asOf <= Date.now() + 300000;
     const stamped = picks.filter(valid);
-    if (!stamped.length) {
+    const latest = stamped.length ? Math.max(...stamped.map(pick => pick.dailySession.asOf)) : null;
+    const sessionDate = latest === null ? null : easternSessionDate(latest);
+    if (latest === null) {
         status.textContent = 'Daily quotes aren’t available yet.';
-        chart.replaceChildren();
-        return;
+    } else {
+        const date = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' }).format(latest);
+        status.textContent = `${sessionDate === easternSessionDate(Date.now()) ? 'Today' : 'Latest session'} · ${date} · Latest quote ${easternTime.format(latest)} ET`;
     }
-
-    const latest = Math.max(...stamped.map(pick => pick.dailySession.asOf));
-    const eastern = { timeZone: 'America/New_York' };
-    const sessionKey = new Intl.DateTimeFormat('en-US', { ...eastern, year: 'numeric', month: 'numeric', day: 'numeric' });
-    const sessionDate = sessionKey.format(latest);
-    const date = new Intl.DateTimeFormat('en-US', { ...eastern, weekday: 'short', month: 'short', day: 'numeric' }).format(latest);
-    const time = new Intl.DateTimeFormat('en-US', { ...eastern, hour: 'numeric', minute: '2-digit' }).format(latest);
-    const isToday = sessionDate === sessionKey.format(Date.now());
-    status.textContent = `${isToday ? 'Today' : 'Latest session'} · ${date} · Latest quote ${time} ET`;
-
-    const rows = picks.map(pick => ({
-        ...pick,
-        move: valid(pick) && sessionKey.format(pick.dailySession.asOf) === sessionDate ? pick.dailySession.returnPct : null
+    const ranked = picks.map(pick => ({
+        ...pick, manager: pick.name, thesis: pick.analysis,
+        move: valid(pick) && easternSessionDate(pick.dailySession.asOf) === sessionDate ? pick.dailySession.returnPct : null
     })).sort((a, b) => {
         if (a.move === null) return b.move === null ? a.symbol.localeCompare(b.symbol) : 1;
         if (b.move === null) return -1;
         return b.move - a.move || a.symbol.localeCompare(b.symbol);
     });
-    const scale = Math.max(0.01, ...rows.map(pick => Math.abs(pick.move ?? 0)));
-    const tick = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(scale);
-    const items = rows.map(({ name, symbol, move }) => {
-        const width = 50 * Math.abs(move ?? 0) / scale;
-        const left = move < 0 ? 50 - width : 50;
-        const tone = move === null || move === 0 ? 'flat' : move < 0 ? 'loss' : 'gain';
-        const shown = move === null ? '<abbr title="No quote for this session">N/A</abbr>'
-            : Math.abs(move) < 0.005 ? '0.00%' : formatSignedPercentValue(move, 2);
-        return `<li class="daily-row">
-            <span class="daily-pick"><strong>${escapeHtml(symbol)}</strong>${name ? `<span>${escapeHtml(name)}</span>` : ''}</span>
-            <span class="daily-track" aria-hidden="true"><i class="${tone}" style="--daily-left:${left}%;--daily-width:${width}%"></i></span>
-            <span class="daily-value ${tone}">${shown}</span>
-        </li>`;
-    }).join('');
+    dailyDetails = new Map(ranked.map(pick => [pick.symbol, { ...pick, sessionDate }]));
+    renderRankedPicks(chart, ranked, pick => pick.move, {
+        caption: 'Daily return · Tap a pick for its chart and thesis',
+        empty: '',
+        history: () => '<div class="daily-pick-history" aria-live="polite"></div>'
+    });
+    const open = chart.querySelector('details[open]');
+    if (open && activePerformanceView === 'daily') loadIntradayChart(open);
+}
 
-    chart.innerHTML = `<div class="daily-row daily-scale" aria-hidden="true">
-        <span>Pick</span><span class="daily-ticks"><span>−${tick}%</span><span>0%</span><span>+${tick}%</span></span><span>Day</span>
-    </div><ol role="list" class="daily-list" aria-label="Regular-session price changes, highest to lowest">${items}</ol>`;
+function initPerformanceViews() {
+    const shell = document.getElementById('performanceViews');
+    const nav = document.getElementById('performanceModes');
+    if (!shell || !nav) return;
+    function setView(mode) {
+        if (mode !== 'ytd' && mode !== 'daily') return;
+        activePerformanceView = mode;
+        document.getElementById('ytdPerformance').hidden = mode !== 'ytd';
+        document.getElementById('daily-performance').hidden = mode !== 'daily';
+        nav.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.performanceView === mode)));
+        if (mode === 'daily') {
+            const open = document.querySelector('#dailyRaceRankings details[open]');
+            if (open) loadIntradayChart(open);
+        } else if (performanceChart) {
+            requestAnimationFrame(() => performanceChart?.resize());
+        }
+    }
+    nav.addEventListener('click', event => {
+        const button = event.target.closest('button[data-performance-view]');
+        if (button) setView(button.dataset.performanceView);
+    });
+    const followLink = () => {
+        if (location.hash === '#daily-performance') setView('daily');
+        else if (location.hash === '#race' || location.hash === '#standings' || location.hash.startsWith('#manager/')) setView('ytd');
+    };
+    window.addEventListener('hashchange', followLink);
+    document.getElementById('dailyPerformanceLink')?.addEventListener('click', () => setView('daily'));
+    document.getElementById('dailyRaceRankings').addEventListener('toggle', event => {
+        if (activePerformanceView === 'daily' && event.target.matches('details[open]')) loadIntradayChart(event.target);
+    }, true);
+    followLink();
+
+    let start = null;
+    shell.addEventListener('touchstart', event => {
+        start = matchMedia('(max-width: 760px)').matches && event.touches.length === 1
+            ? event.touches[0] : null;
+    }, { passive: true });
+    shell.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+    shell.addEventListener('touchend', event => {
+        const began = start;
+        start = null;
+        const finger = began && Array.from(event.changedTouches).find(touch => touch.identifier === began.identifier);
+        if (!finger) return;
+        const x = finger.clientX - began.clientX, y = finger.clientY - began.clientY;
+        if (Math.abs(x) < 55 || Math.abs(x) < Math.abs(y) * 1.5) return;
+        setView(x < 0 ? 'daily' : 'ytd');
+    }, { passive: true });
+}
+
+async function loadIntradayChart(detail) {
+    const panel = detail.querySelector('.daily-pick-history');
+    const pick = dailyDetails.get(detail.dataset.symbol);
+    if (!panel || !pick || panel.dataset.loading || panel.dataset.loaded) return;
+    const quote = pick.dailySession;
+    if (pick.move === null || !Number.isFinite(quote?.previousClose) || quote.previousClose <= 0) {
+        panel.innerHTML = '<p class="pick-history-empty">No intraday chart for this session yet.</p>';
+        return;
+    }
+
+    panel.dataset.loading = 'true';
+    panel.innerHTML = '<p class="pick-history-empty">Loading intraday prices…</p>';
+    const key = pick.sessionDate + '/' + pick.symbol;
+    let cached = intradayRequests.get(key);
+    if (!cached || Date.now() - cached.fetchedAt > 180000) {
+        const params = new URLSearchParams({ symbol: pick.symbol, date: pick.sessionDate });
+        const promise = fetch(`${API_BASE}/stocks/intraday?${params}`).then(response => {
+            if (!response.ok) throw new Error('Intraday chart unavailable');
+            return response.json();
+        });
+        cached = { promise, fetchedAt: Date.now() };
+        intradayRequests.set(key, cached);
+    }
+    try {
+        const result = await cached.promise;
+        if (!panel.isConnected) return;
+        const points = (result.date === pick.sessionDate && Array.isArray(result.points) ? result.points : [])
+            .filter(entry => Array.isArray(entry) && Number.isFinite(entry[0]) && entry[0] <= quote.asOf && Number.isFinite(entry[1]))
+            .map(([x, price]) => ({ x, value: ((price - quote.previousClose) / quote.previousClose) * 100 }))
+            .sort((a, b) => a.x - b.x);
+        if (!points.length) {
+            panel.innerHTML = '<p class="pick-history-empty">No intraday chart for this session yet.</p>';
+            intradayRequests.delete(key);
+            return;
+        }
+        if (points.at(-1).x === quote.asOf) points[points.length - 1].value = pick.move;
+        else points.push({ x: quote.asOf, value: pick.move });
+        const label = `${easternTime.format(points[0].x)} to ${easternTime.format(points.at(-1).x)} ET`;
+        panel.innerHTML = `<div class="mobile-race-history">
+            <span>${label} · dashed line is the previous close</span>
+            ${miniReturnPlot(points, `${escapeHtml(pick.symbol)} regular-session price change`)}
+        </div>`;
+        panel.dataset.loaded = 'true';
+    } catch {
+        if (intradayRequests.get(key) === cached) intradayRequests.delete(key);
+        if (panel.isConnected) panel.innerHTML = '<p class="pick-history-empty">Intraday prices are temporarily unavailable. Close and reopen to retry.</p>';
+    } finally {
+        delete panel.dataset.loading;
+    }
 }
 
 function getChangeSign(value) {
@@ -1151,7 +1245,11 @@ function renderChart(chartData, currentData) {
     performancePicks.forEach(series => { series.thesis = picksBySymbol.get(series.symbol)?.analysis; });
     performanceDates = indexToDateLabel;
     const leader = performancePicks.find(series => series.data.length);
-    renderMobileRaceRankings(mobileRankings, performancePicks, lastReturn, indexToDateLabel);
+    renderRankedPicks(mobileRankings, performancePicks, lastReturn, {
+        caption: 'YTD return · Tap a pick for its chart and thesis',
+        empty: 'Waiting for price history.',
+        history: series => mobilePickHistory(series, indexToDateLabel)
+    });
     // Calculate the daily median from the picks with a reported observation that session.
     const sessions = new Map();
     for (const line of datasets) {
@@ -1254,10 +1352,10 @@ function mobilePickHistory(series, labels) {
     </div>`;
 }
 
-function renderMobileRaceRankings(element, ranked, getReturn, labels) {
+function renderRankedPicks(element, ranked, getReturn, { caption, empty, history }) {
     const openPick = element.querySelector('details[open]')?.dataset.symbol;
     if (!ranked.length) {
-        element.textContent = 'Waiting for price history.';
+        element.textContent = empty;
         return;
     }
 
@@ -1266,22 +1364,23 @@ function renderMobileRaceRankings(element, ranked, getReturn, labels) {
     const low = Math.min(-1, ...available), high = Math.max(1, ...available);
     const position = value => (value - low) / (high - low) * 100;
     const zero = position(0);
+    const group = element.id + "-history";
     const rows = ranked.map((series, index) => {
         const value = values[index], end = value === null ? zero : position(value), ticker = escapeHtml(series.symbol);
         const color = value < 0 ? 'loss' : 'gain';
         const open = series.symbol === openPick ? ' open' : '';
-        return `<li><details name="mobile-pick-history" data-symbol="${ticker}"${open}>
+        return `<li><details name="${group}" data-symbol="${ticker}"${open}>
             <summary>
                 <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}</span><span class="mobile-race-manager">${escapeHtml(series.manager)}</span></span>
                 <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${Math.min(zero, end)}%;--bar-width:${Math.abs(end - zero)}%"></i></span>
                 <strong class="${color}">${formatSignedPercentValue(value)}</strong>
                 <span class="mobile-race-chevron" aria-hidden="true"></span>
             </summary>
-            ${mobilePickHistory(series, labels)}
+            ${history(series)}
             ${renderPickThesis(series.thesis)}
         </details></li>`;
     }).join('');
-    element.innerHTML = `<p class="mobile-race-caption">YTD return · Tap a pick for its chart and thesis</p>
+    element.innerHTML = `<p class="mobile-race-caption">${caption}</p>
         <ol role="list" style="--bar-zero:${zero}%">${rows}</ol>`;
 }
 

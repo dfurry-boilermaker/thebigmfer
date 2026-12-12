@@ -80,6 +80,8 @@ app.get('/api/stocks/current', async (req, res) => {
     }
 });
 
+app.get('/api/stocks/intraday', require('./api/stocks/intraday'));
+
 // Get daily stock performance data for the YTD chart
 // Same strategy as api/stocks/monthly.js (Vercel) so local dev matches production
 app.get('/api/stocks/monthly', async (req, res) => {

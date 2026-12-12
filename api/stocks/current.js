@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
     const useCache = !forceRefresh && await shouldUseCache();
     if (useCache) {
         const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT);
-        if (Array.isArray(cachedData) && cachedData.some(row => Object.hasOwn(row, 'dailySession'))) {
+        if (Array.isArray(cachedData) && cachedData.length && cachedData.every(row => row?.dailySession === null || Number.isFinite(row?.dailySession?.previousClose))) {
             return res.status(200).json(cachedData);
         }
     }
