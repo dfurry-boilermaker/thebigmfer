@@ -1354,7 +1354,7 @@ function renderChart(chartData, currentData) {
         }).filter(point => point !== null); // Remove null entries
         
         return {
-            label: stock.name + ' · ' + symbol, manager: stock.name, symbol, color,
+            label: stock.name + ' (' + symbol + ')', manager: stock.name, symbol, color,
             data: timeData, borderColor: color, backgroundColor: color,
             pointRadius: timeData.length === 1 ? 3 : 0, pointHoverRadius: 4, borderWidth: 1.4
         };
@@ -1402,8 +1402,8 @@ function renderChart(chartData, currentData) {
         button.type = 'button';
         button.dataset.pick = series.manager;
         button.style.setProperty('--pick-color', series.color);
-        button.textContent = series.symbol + ' ' + formatSignedPercentValue(lastReturn(series));
-        button.title = series.manager + ' · ' + series.symbol;
+        button.textContent = series.label + ' ' + formatSignedPercentValue(lastReturn(series));
+        button.title = series.label;
         button.setAttribute('aria-label', 'Highlight ' + button.title);
         key.append(button);
     }
@@ -1488,7 +1488,7 @@ function renderMobileRaceRankings(element, ranked, getReturn, labels) {
         const open = series.symbol === openPick ? ' open' : '';
         return `<li><details name="mobile-pick-history" data-symbol="${ticker}"${open}>
             <summary>
-                <span class="mobile-race-ticker">${ticker}</span>
+                <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}</span><span class="mobile-race-manager">${escapeHtml(series.manager)}</span></span>
                 <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${Math.min(zero, end)}%;--bar-width:${Math.abs(end - zero)}%"></i></span>
                 <strong class="${color}">${formatSignedPercentValue(value)}</strong>
                 <span class="mobile-race-chevron" aria-hidden="true"></span>
