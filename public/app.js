@@ -349,52 +349,100 @@ function renderDailyPerformance(data) {
 }
 
 function initPerformanceViews() {
-    const shell = document.getElementById('performanceViews');
+    const viewport = document.getElementById('performanceViewport');
     const nav = document.getElementById('performanceModes');
-    if (!shell || !nav) return;
-    function setView(mode) {
-        if (mode !== 'ytd' && mode !== 'daily') return;
+    const liveLabel = document.getElementById('performanceActiveLabel');
+    if (!viewport || !nav) return;
+    const panes = {
+        ytd: document.getElementById('ytdPerformance'),
+        daily: document.getElementById('daily-performance')
+    };
+    const phone = matchMedia('(max-width: 760px)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let settleTimer;
+    let lastWidth = 0;
+
+    function fitCard() {
+        const height = phone.matches ? Math.ceil(panes[activePerformanceView].getBoundingClientRect().height) + 'px' : '';
+        if (viewport.style.height !== height) viewport.style.height = height;
+    }
+
+    function setActive(mode) {
+        const changed = activePerformanceView !== mode;
         activePerformanceView = mode;
-        document.getElementById('ytdPerformance').hidden = mode !== 'ytd';
-        document.getElementById('daily-performance').hidden = mode !== 'daily';
+        for (const [key, pane] of Object.entries(panes)) {
+            const selected = key === mode;
+            pane.hidden = !phone.matches && !selected;
+            // The adjacent card must stay visible while dragging but should not take focus.
+            pane.inert = !selected;
+            pane.setAttribute('aria-hidden', String(!selected));
+        }
         nav.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.performanceView === mode)));
+        const label = mode === 'ytd' ? 'YTD' : 'Daily';
+        if (liveLabel && liveLabel.textContent !== label) liveLabel.textContent = label;
+        fitCard();
         if (mode === 'daily') {
-            const open = document.querySelector('#dailyRaceRankings details[open]');
+            const open = panes.daily.querySelector('details[open]');
             if (open) loadIntradayChart(open);
-        } else if (performanceChart) {
+        } else if (changed && performanceChart) {
             requestAnimationFrame(() => performanceChart?.resize());
         }
     }
+
+    function navigate(mode, animate = false) {
+        if (!Object.hasOwn(panes, mode)) return;
+        clearTimeout(settleTimer);
+        if (!phone.matches || !animate || reducedMotion.matches) {
+            setActive(mode);
+            if (phone.matches) viewport.scrollLeft = panes[mode].offsetLeft;
+        } else {
+            viewport.scrollTo({ left: panes[mode].offsetLeft, behavior: 'smooth' });
+        }
+    }
+
+    function pickSettledCard() {
+        clearTimeout(settleTimer);
+        if (!phone.matches) return;
+        const x = viewport.scrollLeft;
+        const mode = Math.abs(x - panes.daily.offsetLeft) < Math.abs(x - panes.ytd.offsetLeft) ? 'daily' : 'ytd';
+        if (Math.abs(x - panes[mode].offsetLeft) <= 2) setActive(mode);
+    }
+
+    function syncLayout() {
+        lastWidth = viewport.clientWidth;
+        navigate(activePerformanceView);
+    }
+
+    viewport.addEventListener('scroll', () => {
+        if (!phone.matches) return;
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(pickSettledCard, 110);
+    }, { passive: true });
+    viewport.addEventListener('scrollend', pickSettledCard);
+    phone.addEventListener('change', syncLayout);
+    window.addEventListener('resize', () => {
+        if (viewport.clientWidth !== lastWidth) syncLayout();
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(fitCard);
+        for (const pane of Object.values(panes)) observer.observe(pane);
+    }
+
     nav.addEventListener('click', event => {
         const button = event.target.closest('button[data-performance-view]');
-        if (button) setView(button.dataset.performanceView);
+        if (button) navigate(button.dataset.performanceView, true);
     });
     const followLink = () => {
-        if (location.hash === '#daily-performance') setView('daily');
-        else if (location.hash === '#race' || location.hash === '#standings' || location.hash.startsWith('#manager/')) setView('ytd');
+        if (location.hash === '#daily-performance') navigate('daily');
+        else if (location.hash === '#race' || location.hash === '#standings' || location.hash.startsWith('#manager/')) navigate('ytd');
     };
     window.addEventListener('hashchange', followLink);
-    document.getElementById('dailyPerformanceLink')?.addEventListener('click', () => setView('daily'));
+    document.getElementById('dailyPerformanceLink')?.addEventListener('click', () => navigate('daily'));
     document.getElementById('dailyRaceRankings').addEventListener('toggle', event => {
         if (activePerformanceView === 'daily' && event.target.matches('details[open]')) loadIntradayChart(event.target);
     }, true);
+    syncLayout();
     followLink();
-
-    let start = null;
-    shell.addEventListener('touchstart', event => {
-        start = matchMedia('(max-width: 760px)').matches && event.touches.length === 1
-            ? event.touches[0] : null;
-    }, { passive: true });
-    shell.addEventListener('touchcancel', () => { start = null; }, { passive: true });
-    shell.addEventListener('touchend', event => {
-        const began = start;
-        start = null;
-        const finger = began && Array.from(event.changedTouches).find(touch => touch.identifier === began.identifier);
-        if (!finger) return;
-        const x = finger.clientX - began.clientX, y = finger.clientY - began.clientY;
-        if (Math.abs(x) < 55 || Math.abs(x) < Math.abs(y) * 1.5) return;
-        setView(x < 0 ? 'daily' : 'ytd');
-    }, { passive: true });
 }
 
 async function loadIntradayChart(detail) {
