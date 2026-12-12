@@ -716,6 +716,7 @@ function renderWeeklyRecap(context, currentData) {
         return;
     }
 
+    const pickLabel = ({ name, symbol }) => name && symbol ? `${name} (${symbol})` : name || symbol;
     const insights = [];
     const sorted = [...currentData]
         .filter(s => s.changePercent !== null && s.changePercent !== undefined)
@@ -724,7 +725,7 @@ function renderWeeklyRecap(context, currentData) {
     // 1. Biggest mover of the week
     if (context.biggestMover) {
         const mover = context.biggestMover;
-        insights.push({ label: 'Biggest move', text: `${mover.symbol} (${mover.name}): ${formatSignedPercentValue(mover.move)} over 7 days` });
+        insights.push({ label: 'Biggest move', text: `${pickLabel(mover)}: ${formatSignedPercentValue(mover.move)} over 7 days` });
     }
 
     // 2. Top-3 takeover, falling back to the biggest comeback anywhere in the field
@@ -735,17 +736,17 @@ function renderWeeklyRecap(context, currentData) {
         if (previousRank !== undefined && previousRank > rank) {
             const displaced = Object.keys(context.ranksWeekAgo)
                 .find(s => context.ranksWeekAgo[s] === rank && context.ranksNow[s] > rank);
-            const displacedName = displaced ? context.nameBySymbol[displaced] : null;
-            rankInsight = displacedName
-                ? `${stock.name}: up to #${rank}, ahead of ${displacedName}`
-                : `${stock.name}: up to #${rank}`;
+            const overtaken = displaced ? pickLabel({ name: context.nameBySymbol[displaced], symbol: displaced }) : null;
+            rankInsight = overtaken
+                ? `${pickLabel(stock)}: up to #${rank}, ahead of ${overtaken}`
+                : `${pickLabel(stock)}: up to #${rank}`;
             break;
         }
     }
     if (!rankInsight && context.biggestComeback) {
         const comeback = context.biggestComeback;
         const newRank = context.ranksNow[comeback.symbol];
-        rankInsight = `${comeback.name}: up ${comeback.rankDelta} place${comeback.rankDelta === 1 ? '' : 's'} to #${newRank}`;
+        rankInsight = `${pickLabel(comeback)}: up ${comeback.rankDelta} place${comeback.rankDelta === 1 ? '' : 's'} to #${newRank}`;
     }
     if (rankInsight) insights.push({ label: 'Rank change', text: rankInsight });
 
@@ -757,9 +758,9 @@ function renderWeeklyRecap(context, currentData) {
             ? Object.values(context.daysInLead).reduce((a, b) => a + b, 0)
             : 0;
         if (leadDays && totalDays > 0) {
-            insights.push({ label: 'Season leader', text: `${leader.name} (${leader.symbol}): first on ${leadDays} of ${totalDays} trading days` });
+            insights.push({ label: 'Season leader', text: `${pickLabel(leader)}: first on ${leadDays} of ${totalDays} trading days` });
         } else {
-            insights.push({ label: 'Season leader', text: `${leader.name} (${leader.symbol}): currently first` });
+            insights.push({ label: 'Season leader', text: `${pickLabel(leader)}: currently first` });
         }
     }
 
@@ -773,7 +774,8 @@ function renderWeeklyRecap(context, currentData) {
             }
         }
         if (tightest) {
-            insights.push({ label: 'Closest race', text: `#${tightest.upper} and #${tightest.lower}: ${tightest.gap.toFixed(1)} pts apart` });
+            const upper = pickLabel(sorted[tightest.upper - 1]), lower = pickLabel(sorted[tightest.lower - 1]);
+            insights.push({ label: 'Closest race', text: `#${tightest.upper} ${upper} and #${tightest.lower} ${lower}: ${tightest.gap.toFixed(1)} pts apart` });
         }
     }
 
