@@ -175,12 +175,9 @@ body { font-family: var(--field-sans); }
     text-transform: none;
 }
 #standings h2 { font-size: clamp(1.5rem, 2.52vw, 2.4rem); }
-:is(#race .chart-panel, #standings .leaderboard, .week-brief, .insights-section .return-spread, .mobile-race-history, .race-modes, .race-modes button, .performance-key button, .podium-grid .podium-card) { border-radius: 0; }
+:is(#race .chart-panel, #standings .leaderboard, .week-brief, .insights-section .return-spread, .mobile-race-history, .performance-key button, .podium-grid .podium-card) { border-radius: 0; }
 #race .chart-panel { border-top: 1px solid var(--border-color); }
 #race .chart-container { height: clamp(320px, 46vh, 480px); }
-.race-modes { background: var(--bg-tertiary); border: 1px solid var(--border-color); padding: 0; }
-.race-modes button { border: 1px solid transparent; font: 650 .71rem/1.2 var(--field-mono); text-transform: uppercase; }
-.race-modes button[aria-pressed=true] { color: var(--text-primary); background: var(--bg-secondary); border-color: var(--field-rule); box-shadow: none; }
 .race-numbers strong, .period-value, .rank, .stock-symbol, .performance-key button, .mobile-race-rankings strong, .mobile-race-ticker, .dividend-symbol, .dividend-total, .dividend-yield { font-family: var(--field-mono); }
 .lead-mark { border-color: var(--color-positive); }
 .median-mark { border-color: var(--text-tertiary); }

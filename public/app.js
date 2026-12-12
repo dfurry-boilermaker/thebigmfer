@@ -11,7 +11,6 @@ function pickColor(index, theme) {
 }
 
 let focusedPick = null;
-let raceMode = 'overview';
 
 // Theme Management
 function initTheme() {
@@ -48,13 +47,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
     document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
 
-    document.querySelector('.race-modes').addEventListener('click', event => {
-        const mode = event.target.closest('button')?.dataset.mode;
-        if (!mode || mode === raceMode) return;
-        raceMode = mode;
-        document.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === mode)));
-        if (window.lastChartData) renderChart(window.lastChartData, window.lastLeaderboardData);
-    });
     document.getElementById('performanceKey').addEventListener('click', event => {
         const button = event.target.closest('button[data-pick]');
         if (!button || !performanceChart) return;
@@ -1371,7 +1363,6 @@ function renderChart(chartData, currentData) {
     const key = document.getElementById('performanceKey');
     const headline = document.getElementById('raceLead');
     const mobileRankings = document.getElementById('mobileRaceRankings');
-    mobileRankings.closest('.chart-panel').classList.toggle('is-all-picks', raceMode === 'all');
     key.replaceChildren();
     if (!datasets.length) {
         headline.textContent = 'Waiting for price history.';
@@ -1381,23 +1372,20 @@ function renderChart(chartData, currentData) {
     const lastReturn = series => series.data[series.data.length - 1].rawReturn;
     const ranked = [...datasets].sort((a, b) => lastReturn(b) - lastReturn(a));
     const leader = ranked[0];
-    const overview = raceMode === 'overview';
-    if (!overview) renderMobileRaceRankings(mobileRankings, ranked, lastReturn, indexToDateLabel);
-    const scaleReturn = raw => overview ? raw : Math.asinh(raw / 20);
+    renderMobileRaceRankings(mobileRankings, ranked, lastReturn, indexToDateLabel);
     // Calculate the daily median from the picks with a reported observation that session.
     const sessions = new Map();
     for (const line of datasets) {
         for (const point of line.data) {
             if (!sessions.has(point.x)) sessions.set(point.x, []);
             sessions.get(point.x).push(point.rawReturn);
-            point.y = scaleReturn(point.rawReturn);
         }
     }
     const medianPoints = [...sessions.entries()].sort((a,b) => a[0] - b[0]).map(([x, values]) => {
         values.sort((a,b) => a - b);
         const middle = Math.floor(values.length / 2);
         const rawReturn = (values[middle] + values[Math.floor((values.length - 1) / 2)]) / 2;
-        return { x, rawReturn, y: scaleReturn(rawReturn) };
+        return { x, rawReturn, y: Math.asinh(rawReturn / 20) };
     });
     const medianColor = currentTheme === 'dark' ? '#afbdd0' : '#657489';
     const leadColor = getComputedStyle(document.documentElement).getPropertyValue('--color-positive').trim();
@@ -1405,13 +1393,11 @@ function renderChart(chartData, currentData) {
         backgroundColor: medianColor, borderDash: [5,4], pointRadius: 0, borderWidth: 2 };
     headline.innerHTML = `<div><span><i class="lead-mark"></i>${escapeHtml(leader.symbol)} · leader</span><strong>${formatSignedPercentValue(lastReturn(leader))}</strong></div>
         <div><span><i class="median-mark"></i>Field median</span><strong>${formatSignedPercentValue(lastReturn(median))}</strong></div>`;
-    document.getElementById('raceScale').textContent = overview ? 'YTD return · Linear scale' : 'YTD return · Compressed scale · Tap a ticker to trace its line';
-    key.hidden = overview;
     leader.color = leadColor;
     leader.borderColor = leadColor;
     leader.backgroundColor = leadColor;
     leader.borderWidth = 2.5;
-    for (const series of overview ? [] : ranked) {
+    for (const series of ranked) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.pick = series.manager;
@@ -1424,7 +1410,7 @@ function renderChart(chartData, currentData) {
     if (!datasets.some(series => series.manager === focusedPick)) focusedPick = null;
     const axisColor = currentTheme === 'dark' ? '#acb9bd' : '#56656a';
     performanceChart = new Chart(ctx, {
-        type: 'line', data: { datasets: overview ? [leader, median] : [...datasets, median] },
+        type: 'line', data: { datasets: [...datasets, median] },
         options: {
             animation: false, responsive: true, maintainAspectRatio: false,
             interaction: { intersect: false, mode: 'nearest' },
@@ -1441,7 +1427,6 @@ function renderChart(chartData, currentData) {
                 },
                 y: { beginAtZero: true,
                     afterBuildTicks(axis) {
-                        if (overview) return;
                         // Use round return values, with progressively larger intervals in the tails.
                         const levels = [0, 1, 2, 5];
                         for (let step = 10; step < 1e8; step *= 10) {
@@ -1458,7 +1443,7 @@ function renderChart(chartData, currentData) {
                             return true;
                         });
                     },
-                    ticks: { color: axisColor, maxTicksLimit: isMobile ? 6 : 9, callback: value => (overview ? Number(value.toFixed(2)) : Math.round(20 * Math.sinh(value))) + '%' },
+                    ticks: { color: axisColor, maxTicksLimit: isMobile ? 6 : 9, callback: value => Math.round(20 * Math.sinh(value)) + '%' },
                     grid: { color: tick => tick.tick.value === 0 ? axisColor : 'rgba(128,128,128,.14)' }
                 }
             },
@@ -1468,7 +1453,7 @@ function renderChart(chartData, currentData) {
             } } }
         }
     });
-    if (!overview) emphasizePick();
+    emphasizePick();
 }
 
 
