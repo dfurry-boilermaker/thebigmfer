@@ -1357,7 +1357,10 @@ function renderChart(chartData, currentData) {
         key.append(button);
     }
     if (!performancePicks.some(series => series.manager === focusedPick)) focusedPick = null;
-    const axisColor = currentTheme === 'dark' ? '#acb9bd' : '#56656a';
+    const style = getComputedStyle(document.documentElement);
+    const token = key => style.getPropertyValue(key).trim();
+    const axisColor = token('--chart-text');
+    const chartFont = { family: token('--field-mono'), size: 12 };
     performanceChart = new Chart(ctx, {
         type: 'line', data: { datasets: [...datasets, median] },
         options: {
@@ -1372,7 +1375,7 @@ function renderChart(chartData, currentData) {
                             value: Math.round(i * last / Math.max(1, count - 1))
                         }));
                     },
-                    ticks: { color: axisColor, maxRotation: 0, callback: value => indexToDateLabel.get(value) || '' }
+                    ticks: { color: axisColor, font: chartFont, maxRotation: 0, callback: value => indexToDateLabel.get(value) || '' }
                 },
                 y: { beginAtZero: true,
                     afterBuildTicks(axis) {
@@ -1392,11 +1395,15 @@ function renderChart(chartData, currentData) {
                             return true;
                         });
                     },
-                    ticks: { color: axisColor, maxTicksLimit: isMobile ? 6 : 9, callback: value => Math.round(20 * Math.sinh(value)) + '%' },
-                    grid: { color: tick => tick.tick.value === 0 ? axisColor : 'rgba(128,128,128,.14)' }
+                    ticks: { color: axisColor, font: chartFont, maxTicksLimit: isMobile ? 6 : 9, callback: value => Math.round(20 * Math.sinh(value)) + '%' },
+                    grid: { color: tick => tick.tick.value === 0 ? token('--chart-zero-line') : token('--chart-grid') }
                 }
             },
-            plugins: { legend: { display: false }, tooltip: { callbacks: {
+            plugins: { legend: { display: false }, tooltip: {
+                titleFont: chartFont, bodyFont: chartFont, cornerRadius: 0,
+                titleColor: token('--text-primary'), bodyColor: token('--text-primary'), backgroundColor: token('--bg-secondary'),
+                borderColor: token('--border-color'), borderWidth: 1, padding: 10,
+                callbacks: {
                 title: items => indexToDateLabel.get(items[0].parsed.x) || '',
                 label: item => item.dataset.label + '  ' + formatSignedPercentValue(item.raw.rawReturn, 2)
             } } }

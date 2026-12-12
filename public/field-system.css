@@ -27,6 +27,14 @@
     --field-mono: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace;
     --field-sans: 'Inter', system-ui, -apple-system, sans-serif;
     --field-rule: #888f9c;
+    --type-meta: .75rem;
+    --type-body: .875rem;
+    --type-value: .875rem;
+    --type-panel: clamp(1.25rem, 1.85vw, 1.5rem);
+    --type-section: clamp(1.55rem, 3vw, 2.75rem);
+    --panel-pad: clamp(12px, 2vw, 22px);
+    --row-pad: 8px;
+    --rule: 1px solid var(--border-color);
 }
 [data-theme="dark"] {
     color-scheme: dark;
@@ -56,8 +64,8 @@
     --field-rule: #69717f;
 }
 body { font-family: var(--field-sans); }
-.skip-link { position: fixed; z-index: 5; top: 10px; left: 12px; padding: 10px 14px; background: var(--bg-secondary); color: var(--text-primary); transform: translateY(calc(-100% - 20px)); }
-.skip-link:focus { transform: none; }
+.skip-link { position: fixed; z-index: 5; top: 10px; left: 12px; padding: 10px 14px; background: var(--bg-secondary); color: var(--text-primary); font-size: var(--type-body); }
+.skip-link:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 :where(button, a, summary):focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 3px; }
 .container { max-width: 1440px; }
 .site-header { gap: 18px; padding-block: 12px; }
@@ -65,7 +73,7 @@ body { font-family: var(--field-sans); }
 .brand-mark img { width: 31px; height: 31px; }
 .brand-name { font-weight: 850; font-size: .87rem; letter-spacing: .025em; }
 .site-nav { gap: clamp(14px, 2.1vw, 30px); }
-.site-nav a { font: 600 .71rem/1.2 var(--field-mono); text-transform: uppercase; letter-spacing: .025em; }
+.site-nav a { font: 600 var(--type-meta)/1.2 var(--field-mono); text-transform: uppercase; letter-spacing: .025em; }
 .theme-toggle { min-width: 44px; min-height: 44px; }
 .theme-toggle-track { width: 44px; border-radius: 4px; }
 .theme-toggle-handle { border-radius: 2px; }
@@ -122,7 +130,7 @@ body { font-family: var(--field-sans); }
 }
 .hero-copy { grid-area: copy; position: relative; }
 .hero-copy .eyebrow, .section-code, .hero-field-label {
-    font: 650 .69rem/1.35 var(--field-mono);
+    font: 650 var(--type-meta)/1.35 var(--field-mono);
     text-transform: uppercase;
     letter-spacing: .13em;
 }
@@ -170,7 +178,7 @@ body { font-family: var(--field-sans); }
 .editorial-heading h2, #race h2, #standings h2, .week-brief .week-brief-heading h2 {
     margin: 0;
     color: var(--text-primary);
-    font: 800 clamp(1.55rem, 3.25vw, 3rem)/1 var(--field-sans);
+    font: 800 var(--type-section)/1.08 var(--field-sans);
     letter-spacing: -.055em;
     text-transform: none;
 }
@@ -193,24 +201,21 @@ body { font-family: var(--field-sans); }
     background: var(--bg-tertiary);
     border-bottom: 1px solid var(--border-color);
 }
-.week-brief .week-brief-heading h2 { font-size: 1.27rem; letter-spacing: -.035em; }
+.week-brief .week-brief-heading h2 { font: 800 var(--type-panel)/1.15 var(--field-sans); letter-spacing: -.035em; }
 .week-brief .week-brief-heading > span { color: var(--text-secondary); font-family: var(--field-mono); }
 .week-brief-item { padding-inline: 16px; }
 #draft { order: 3; border: 0; padding: 0; }
 #draft .section-heading #claimCount { font-family: var(--field-mono); }
 #draft .section-description { color: var(--text-secondary); }
-#draftList ol { gap: 0; background: var(--bg-secondary); border: 1px solid var(--border-color); }
-#draftList li { padding: 10px 12px; border: 1px solid var(--border-color); border-width: 0 1px 1px 0; }
-#draftList li strong { font-family: var(--field-mono); }
 .insights-grid { gap: 21px; }
 .insights-section .return-spread, .insights-section .indexes-section {
-    padding: clamp(12px, 2.4vw, 24px);
+    padding: var(--panel-pad);
     border: 1px solid var(--border-color);
     background: var(--bg-secondary);
 }
 .insights-section .return-spread > h3, .insights-section .indexes-section > h3 {
     color: var(--text-primary);
-    font: 800 clamp(1.2rem, 2.2vw, 1.75rem)/1.15 var(--field-sans);
+    font: 800 var(--type-panel)/1.15 var(--field-sans);
     letter-spacing: -.035em;
     text-transform: none;
 }
@@ -218,7 +223,6 @@ body { font-family: var(--field-sans); }
 .return-spread-table th[scope="row"] { overflow-wrap: anywhere; }
 .return-spread-table td { white-space: nowrap; }
 .return-spread-table td, .index-symbol { font-family: var(--field-mono); }
-.index-item { background: var(--bg-tertiary); }
 .site-footer { font-family: var(--field-mono); }
 @media (min-width: 761px) and (max-width: 900px) {
     .hero-section .snapshot-label, .hero-section .snapshot-leader { display: none; }
@@ -228,13 +232,12 @@ body { font-family: var(--field-sans); }
 @media (max-width: 760px) {
     .site-header { gap: 0 8px; padding-block: 6px 0; }
     .site-nav { gap: 0 14px; }
-    .site-nav a { font-size: .63rem; }
     .main-content { padding-top: 10px; gap: 25px; }
     .hero-section { display: block; padding: 13px 13px 0; }
     .hero-section::before { background-size: auto; opacity: .65; }
     .hero-field { display: none; }
-    .hero-copy h1 { margin: 0; font-size: 1.18rem; letter-spacing: -.045em; }
-    .hero-copy .eyebrow { font-size: .59rem; }
+    .hero-copy h1 { margin: 0; font-size: var(--type-panel); letter-spacing: -.045em; }
+    .hero-copy .eyebrow { font-size: var(--type-meta); }
     .mobile-leader > p { padding-block: 10px; color: var(--hero-muted); }
     .leader-symbol, .leader-return strong { font-family: var(--field-sans); }
     .leader-return strong { color: var(--hero-accent); }
@@ -253,7 +256,6 @@ body { font-family: var(--field-sans); }
 }
 @media (max-width: 355px) {
     .site-nav { gap: 0 9px; }
-    .site-nav a { font-size: .59rem; }
     #standings .leaderboard-item { column-gap: 2px; }
 }
 @media (forced-colors: active) {
@@ -331,4 +333,114 @@ body { font-family: var(--field-sans); }
         background: var(--bg-secondary);
         border: 1px solid var(--border-color);
     }
+}
+
+/* Shared type roles: emphasis comes from hierarchy, not one-off sizes. */
+.week-brief .week-brief-heading > span,
+.index-1d-label, .index-ytd-label,
+.return-spread-table thead th,
+#draft .section-heading #claimCount,
+.pick-thesis h3,
+.performance-pane-meta,
+.performance-switch button {
+    color: var(--text-secondary);
+    font: 650 var(--type-meta)/1.35 var(--field-mono);
+}
+.performance-switch button[aria-pressed="true"] { color: var(--text-primary); }
+.week-brief-item > span,
+.return-wheel-summary,
+#draft .section-description,
+.dividend-name,
+.pick-thesis p,
+#draftList li span:last-child,
+.hero-copy p,
+#draftStatus,
+.loading, .empty-state, .error-message {
+    font-size: var(--type-body);
+    line-height: 1.5;
+}
+.mobile-race-rankings strong, .mobile-race-ticker,
+.return-spread-table tbody td,
+.index-symbol, .index-1d, .index-ytd,
+.dividend-total, #draftList li strong,
+.performance-key button {
+    font: 650 var(--type-value)/1.3 var(--field-mono);
+    font-variant-numeric: tabular-nums;
+}
+.mobile-race-manager, .dividend-payment, .dividend-symbol, .dividend-yield,
+.dividends-footnote, .performance-swipe-hint, .performance-active-label,
+.return-wheel-legend, .site-footer, .race-scale, .week-brief-item > strong,
+.performance-pane-heading p, .pick-history-empty, .mobile-race-history,
+.leader-foot, .leader-foot > span, .leader-trend figcaption,
+.hero-section .snapshot-metrics span, .mini-return-axis {
+    font-size: var(--type-meta);
+}
+.week-brief-item > strong { font-family: var(--field-mono); }
+.hero-section .snapshot-metrics span { line-height: 1.35; }
+.hero-section .snapshot-metrics strong { color: var(--hero-ink); }
+.performance-pick > h3 { font: 750 var(--type-panel)/1.15 var(--field-sans); }
+.mini-return-axis { line-height: 1; }
+.return-spread-table tbody th { font-size: var(--type-body); font-weight: 650; }
+.return-spread-table th, .return-spread-table td { padding: var(--row-pad) 8px; }
+
+/* Same surfaces and row dividers throughout the recap, market data, and claims. */
+.week-brief, .insights-section .return-spread, .insights-section .indexes-section,
+.index-item, .dividend-list, .dividends .pick-details, #draftList ol {
+    background: var(--bg-secondary);
+    border: var(--rule);
+    border-radius: 0;
+}
+.week-brief .week-brief-heading { padding: 11px var(--panel-pad); }
+.week-brief-item { padding: var(--row-pad) var(--panel-pad) calc(var(--row-pad) + 2px); }
+.indexes { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; }
+.index-item, .index-item:hover {
+    display: grid;
+    gap: 7px;
+    padding: 10px 12px;
+    background: var(--bg-secondary);
+}
+.index-changes {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 8px;
+    width: 100%;
+}
+.index-1d-wrapper, .index-ytd-wrapper {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+}
+.index-1d-wrapper { border-inline-end: var(--rule); }
+.dividend-list { gap: 0; }
+.dividend-row { min-width: 0; padding: var(--row-pad) var(--panel-pad); border: 0; }
+.dividend-row + .dividend-row { border-top: var(--rule); }
+.dividend-identity { flex-wrap: wrap; line-height: 1.2; gap: 2px 6px; min-width: 0; overflow-wrap: anywhere; }
+.dividend-payments { gap: 4px 12px; min-width: 0; }
+.dividend-totals { flex-wrap: wrap; gap: 3px 9px; min-width: 0; }
+.dividend-total, .dividend-yield { white-space: nowrap; }
+.dividend-payment, .dividend-yield, .dividend-symbol { font-family: var(--field-mono); }
+.dividends .pick-details { margin-top: 8px; padding: 0 var(--panel-pad); font-size: var(--type-meta); }
+.dividends-footnote { margin: 0 0 var(--row-pad); }
+#draftList ol { gap: 0; grid-template-columns: repeat(2,minmax(0,1fr)); }
+#draftList li { grid-template-columns: 2.2rem minmax(3.4rem,auto) minmax(0,1fr); padding: var(--row-pad) var(--panel-pad); border: 0; border-bottom: var(--rule); }
+#draftList li:last-child, #draftList li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+#draftList li:nth-child(odd) { border-inline-end: var(--rule); }
+#draftList li span:first-child { color: var(--text-secondary); font: 650 var(--type-meta)/1.35 var(--field-mono); }
+@media (max-width: 960px) { .indexes { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 760px) {
+    #race .mobile-race-rankings summary { grid-template-columns: clamp(4rem, 20vw, 6.3rem) minmax(0,1fr) 4.6em .5rem; }
+    #race .mobile-race-rankings strong { line-height: 1.3; }
+    .dividend-row { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); column-gap: 8px; row-gap: 5px; }
+    .dividend-payments { grid-column: 1 / -1; grid-row: 2; }
+    .dividend-totals { grid-column: 2; grid-row: 1; }
+    #draftList ol { grid-template-columns: minmax(0,1fr); }
+    #draftList li:nth-child(odd) { border-inline-end: 0; }
+    #draftList li:nth-last-child(2):nth-child(odd) { border-bottom: var(--rule); }
+}
+@media (max-width: 355px) {
+    .site-nav { gap: 0 9px; }
+    .index-item { padding-inline: 8px; }
+    .index-changes { gap: 5px; }
 }
