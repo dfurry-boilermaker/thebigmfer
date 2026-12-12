@@ -11,7 +11,6 @@
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="field-system.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -77,6 +76,7 @@
                                         <div class="performance-pane-meta"><span>Year to date</span><span>Season <span data-year></span></span></div>
                                         <p>Tap a pick for its chart and thesis</p>
                                     </div>
+                                    <p id="ytdHistoryNote" class="ytd-history-note" role="status">Loading YTD price history…</p>
                                     <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
                                     <div class="race-numbers" id="raceLead" aria-live="polite"></div>
                                     <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>

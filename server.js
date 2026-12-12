@@ -82,71 +82,8 @@ app.get('/api/stocks/current', async (req, res) => {
 
 app.get('/api/stocks/intraday', require('./api/stocks/intraday'));
 
-// Get daily stock performance data for the YTD chart
-// Same strategy as api/stocks/monthly.js (Vercel) so local dev matches production
-app.get('/api/stocks/monthly', async (req, res) => {
-    try {
-        const managers = loadManagersFromConfig();
-        const symbols = managers.map(m => m.stockSymbol);
-        const baselinePrices = await getBaselinePrices(symbols);
-
-        const today = new Date();
-        const todayEnd = new Date(today);
-        todayEnd.setHours(23, 59, 59, 999);
-        const firstTradingDay = season.firstTradingDay();
-
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const currentMonth = today.getMonth();
-        const monthLabels = [];
-        for (let i = 0; i < currentMonth; i++) monthLabels.push(months[i]);
-        monthLabels.push(`${months[currentMonth]} ${today.getDate()}`);
-
-        const stockData = await Promise.all(managers.map(async (manager, index) => {
-            const symbol = manager.stockSymbol;
-            const baselinePrice = baselinePrices[index];
-
-            if (!baselinePrice) {
-                return { name: manager.name, symbol, data: [], timestamps: [] };
-            }
-
-            try {
-                const history = await yahooFinance.historical(symbol, {
-                    period1: Math.floor(firstTradingDay.getTime() / 1000),
-                    period2: Math.floor(todayEnd.getTime() / 1000),
-                    interval: '1d'
-                });
-
-                if (!history || history.length === 0) {
-                    return { name: manager.name, symbol, data: [], timestamps: [] };
-                }
-
-                history.sort((a, b) => new Date(a.date) - new Date(b.date));
-
-                const data = [];
-                const timestamps = [];
-                for (const entry of history) {
-                    if (entry.close === null || entry.close === undefined) continue;
-                    const entryDate = entry.date instanceof Date ? entry.date : new Date(entry.date);
-                    data.push(((entry.close - baselinePrice) / baselinePrice) * 100);
-                    timestamps.push(entryDate.getTime());
-                }
-
-                return { name: manager.name, symbol, data, timestamps };
-            } catch (error) {
-                console.error(`Error fetching historical data for ${symbol}:`, error.message);
-                return { name: manager.name, symbol, data: [], timestamps: [] };
-            }
-        }));
-
-        res.json({
-            months: monthLabels,
-            data: stockData
-        });
-    } catch (error) {
-        console.error('Error fetching monthly stocks:', error);
-        res.status(500).json({ error: 'Failed to fetch monthly stock data' });
-    }
-});
+// Match the deployed history handler, including its handling of missing observations.
+app.get('/api/stocks/monthly', require('./api/stocks/monthly'));
 
 // Per-manager 2026 dividend history (same logic as api/dividends.js)
 app.get('/api/dividends', async (req, res) => {
