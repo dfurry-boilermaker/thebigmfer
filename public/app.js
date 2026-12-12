@@ -303,7 +303,37 @@ function renderSeasonSummary(data) {
 function renderCompetitionSummary(data) {
     renderReturnSpread(data);
     renderDailyPerformance(data);
+    renderYtdStandings(data);
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
+}
+
+// The phone card is the ranked list. History fills in the sparklines later;
+// current quotes keep the card from sitting blank when that request fails.
+function renderYtdStandings(data) {
+    const chart = document.getElementById('mobileRaceRankings');
+    if (!chart || chart.dataset.fromChart === 'true') return;
+    const picks = Array.isArray(data) ? data.filter(pick => pick && pick.symbol) : [];
+    const ranked = picks.map(pick => ({
+        ...pick,
+        manager: pick.name,
+        thesis: pick.analysis,
+        move: Number.isFinite(pick.changePercent) ? pick.changePercent : null
+    })).sort((a, b) => {
+        if (a.move === null) return b.move === null ? a.symbol.localeCompare(b.symbol) : 1;
+        if (b.move === null) return -1;
+        return b.move - a.move || a.symbol.localeCompare(b.symbol);
+    });
+    renderRankedPicks(chart, ranked, pick => pick.move, {
+        empty: 'Waiting for year-to-date returns.',
+        history: () => '<p class="pick-history-empty">Price history isn’t available yet.</p>'
+    });
+}
+
+function showChartUnavailable() {
+    const container = document.querySelector('#race .chart-container');
+    if (!container || performanceChart) return;
+    container.classList.add('is-empty');
+    container.dataset.emptyMessage = 'Price history is temporarily unavailable.';
 }
 
 // Use the same ranked rows in both views, but compare daily quotes only within one New York session.
@@ -1044,7 +1074,9 @@ async function loadChart() {
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
             renderCompetitionSummary(cachedCurrentData);
+            return;
         }
+        showChartUnavailable();
     }
 }
 
@@ -1570,6 +1602,12 @@ function renderChart(chartData, currentData) {
         empty: 'Waiting for price history.',
         history: series => mobilePickHistory(series, indexToDateLabel)
     });
+    if (mobileRankings) mobileRankings.dataset.fromChart = 'true';
+    const chartBox = document.querySelector('#race .chart-container');
+    if (chartBox) {
+        chartBox.classList.remove('is-empty');
+        delete chartBox.dataset.emptyMessage;
+    }
     // Calculate the daily median from the picks with a reported observation that session.
     const sessions = new Map();
     for (const line of datasets) {

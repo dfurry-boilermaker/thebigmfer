@@ -110,22 +110,25 @@ app.get('/api/stocks/monthly', async (req, res) => {
             }
 
             try {
-                const history = await yahooFinance.historical(symbol, {
+                // chart() keeps the series when the latest session has no close yet.
+                // historical() throws that whole request away, which blanks the YTD chart.
+                const chart = await yahooFinance.chart(symbol, {
                     period1: Math.floor(firstTradingDay.getTime() / 1000),
                     period2: Math.floor(todayEnd.getTime() / 1000),
                     interval: '1d'
                 });
+                const quotes = Array.isArray(chart?.quotes) ? chart.quotes : [];
 
-                if (!history || history.length === 0) {
+                if (!quotes.length) {
                     return { name: manager.name, symbol, data: [], timestamps: [] };
                 }
 
-                history.sort((a, b) => new Date(a.date) - new Date(b.date));
+                quotes.sort((a, b) => new Date(a.date) - new Date(b.date));
 
                 const data = [];
                 const timestamps = [];
-                for (const entry of history) {
-                    if (entry.close === null || entry.close === undefined) continue;
+                for (const entry of quotes) {
+                    if (!Number.isFinite(entry.close)) continue;
                     const entryDate = entry.date instanceof Date ? entry.date : new Date(entry.date);
                     data.push(((entry.close - baselinePrice) / baselinePrice) * 100);
                     timestamps.push(entryDate.getTime());
