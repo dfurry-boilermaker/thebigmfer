@@ -487,3 +487,7 @@ body { font-family: var(--field-sans); }
     .dividend-paid { grid-column: 2; grid-row: 2; }
     .dividend-arrow { grid-column: 3; grid-row: 1 / 3; }
 }
+
+.ytd-history-note { margin: 0; padding: 10px 13px 4px; color: var(--text-secondary); font-size: var(--type-meta); }
+#race .ytd-list-fallback #mobileRaceRankings { display: block; padding: 7px 13px 13px; }
+#race .ytd-list-fallback :is(.race-numbers, .chart-container, .race-scale, .performance-key, .performance-pick) { display: none; }

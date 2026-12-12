@@ -23,29 +23,24 @@ async function fetchStockChartData(manager, baselinePrice, firstTradingDay, toda
     }
 
     try {
-        const history = await yahooFinance.historical(symbol, {
-            period1: Math.floor(firstTradingDay.getTime() / 1000),
-            period2: Math.floor(todayEnd.getTime() / 1000),
-            interval
+        // The historical() convenience wrapper rejects a whole series if a row has null fields.
+        // The chart endpoint returns the usable closes alongside missing observations.
+        const result = await yahooFinance.chart(symbol, {
+            period1: firstTradingDay,
+            period2: todayEnd,
+            interval,
+            includePrePost: false
         });
-
-        if (!history || history.length === 0) {
-            return { name: manager.name, symbol, data: [], timestamps: [] };
+        const byTime = new Map();
+        for (const entry of result?.quotes || []) {
+            if (entry?.date == null) continue;
+            const time = new Date(entry.date).getTime();
+            if (!Number.isFinite(time) || !Number.isFinite(entry.close) || entry.close <= 0) continue;
+            byTime.set(time, ((entry.close - baselinePrice) / baselinePrice) * 100);
         }
 
-        history.sort((a, b) => a.date.getTime() - b.date.getTime());
-
-        const data = [];
-        const timestamps = [];
-
-        for (const entry of history) {
-            if (entry.close === null || entry.close === undefined) continue;
-            const entryDate = entry.date instanceof Date ? entry.date : new Date(entry.date);
-            const percentChange = ((entry.close - baselinePrice) / baselinePrice) * 100;
-            data.push(percentChange);
-            timestamps.push(entryDate.getTime());
-        }
-
+        const timestamps = [...byTime.keys()].sort((a, b) => a - b);
+        const data = timestamps.map(time => byTime.get(time));
         return { name: manager.name, symbol, data, timestamps };
     } catch (error) {
         console.error(`Error fetching historical data for ${symbol}:`, error.message);

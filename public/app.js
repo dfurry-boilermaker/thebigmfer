@@ -3,6 +3,7 @@ const API_BASE = '/api';
 // DOM Elements
 const indexes = document.getElementById('indexes');
 let performanceChart = null;
+let ytdHistoryFailed = false;
 function pickColor(index, theme) {
     const hue = Math.round((index * 137.508 + 205) % 360);
     return `hsl(${hue}, 67%, ${theme === 'dark' ? '68%' : '36%'})`;
@@ -304,6 +305,7 @@ function renderCompetitionSummary(data) {
     renderReturnSpread(data);
     renderDailyPerformance(data);
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
+    if (!hasChartHistory(window.lastChartData)) showYtdFallback(data);
 }
 
 // Use the same ranked rows in both views, but compare daily quotes only within one New York session.
@@ -1004,19 +1006,39 @@ window.addEventListener('hashchange', () => {
     hashScrollDone = applyHashRoute(true);
 });
 
+function hasChartHistory(history) {
+    return Array.isArray(history?.data) && history.data.some(pick => Array.isArray(pick?.data) && pick.data.some(Number.isFinite));
+}
+
+function setYtdHistoryNote(text, useList) {
+    const pane = document.getElementById('ytdPerformance');
+    const note = document.getElementById('ytdHistoryNote');
+    pane.classList.toggle('ytd-list-fallback', useList);
+    if (!note) return;
+    note.textContent = text;
+    note.hidden = !text;
+}
+
+function showYtdFallback(currentData) {
+    const ranked = (Array.isArray(currentData) ? currentData : []).filter(pick => pick && pick.symbol)
+        .map(pick => ({ ...pick, manager: pick.name, thesis: pick.analysis }))
+        .sort((a, b) => (b.changePercent ?? -Infinity) - (a.changePercent ?? -Infinity));
+    setYtdHistoryNote(ytdHistoryFailed ? 'YTD price history is temporarily unavailable. Current returns are shown below when available.' : 'Loading YTD price history…', true);
+    renderRankedPicks(document.getElementById('mobileRaceRankings'), ranked,
+        pick => Number.isFinite(pick.changePercent) ? pick.changePercent : null, {
+            empty: '',
+            history: () => '<p class="pick-history-empty">YTD price history is not available yet.</p>'
+        });
+}
+
 // Load and render performance chart
 async function loadChart() {
     try {
-        if (typeof Chart === 'undefined') {
-            console.error('Chart.js not loaded');
-            return;
-        }
-
         // Check cache first
         const cachedChartData = getCachedData(CACHE_KEYS.chart, CACHE_KEYS.chartTimestamp);
         const cachedCurrentData = getCachedData(CACHE_KEYS.leaderboard, CACHE_KEYS.leaderboardTimestamp);
         
-        if (cachedChartData && cachedCurrentData) {
+        if (hasChartHistory(cachedChartData) && cachedCurrentData) {
             console.log('Using cached chart data');
             window.lastChartData = cachedChartData;
             window.lastLeaderboardData = cachedCurrentData;
@@ -1037,14 +1059,18 @@ async function loadChart() {
         const cachedChartData = getCachedData(CACHE_KEYS.chart, CACHE_KEYS.chartTimestamp);
         const cachedCurrentData = getCachedData(CACHE_KEYS.leaderboard, CACHE_KEYS.leaderboardTimestamp);
         
-        if (cachedChartData && cachedCurrentData) {
+        if (hasChartHistory(cachedChartData) && cachedCurrentData) {
             console.log('Using expired cached data due to error');
             window.lastChartData = cachedChartData;
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
             renderCompetitionSummary(cachedCurrentData);
+            return;
         }
+
+        ytdHistoryFailed = true;
+        showYtdFallback(window.lastLeaderboardData);
     }
 }
 
@@ -1072,14 +1098,15 @@ async function fetchChartData() {
     const chartData = await response.json();
     
     // Validate that we have actual data
-    if (!chartData || !chartData.data || !Array.isArray(chartData.data) || chartData.data.length === 0) {
-        throw new Error('No valid chart data available');
-    }
+    if (!hasChartHistory(chartData)) throw new Error('No valid chart data available');
     console.log('Chart data received:', chartData);
     
     // Fetch current stock data to get accurate YTD percentages
-    const currentResponse = await fetch(`${API_BASE}/stocks/current`);
-    const currentData = await currentResponse.json();
+    let currentData = window.lastLeaderboardData;
+    try {
+        const currentResponse = await fetch(`${API_BASE}/stocks/current`);
+        if (currentResponse.ok) currentData = await currentResponse.json();
+    } catch { /* Historical returns can still be drawn without a fresh close. */ }
     
     // Cache the data
     setCachedData(CACHE_KEYS.chart, CACHE_KEYS.chartTimestamp, chartData);
@@ -1105,6 +1132,7 @@ async function fetchChartInBackground() {
         const response = await fetch(url);
         if (response.ok) {
             const chartData = await response.json();
+            if (!hasChartHistory(chartData)) return;
             const currentResponse = await fetch(`${API_BASE}/stocks/current`);
             if (currentResponse.ok) {
                 const currentData = await currentResponse.json();
@@ -1149,8 +1177,9 @@ function renderChart(chartData, currentData) {
     }
     
     // Validate chartData
-    if (!chartData || !chartData.data || !Array.isArray(chartData.data) || chartData.data.length === 0) {
-        console.error('Invalid chartData:', chartData);
+    if (!hasChartHistory(chartData)) {
+        ytdHistoryFailed = true;
+        showYtdFallback(currentData);
         return;
     }
 
@@ -1612,6 +1641,11 @@ function renderChart(chartData, currentData) {
     const token = key => style.getPropertyValue(key).trim();
     const axisColor = token('--chart-text');
     const chartFont = { family: token('--field-mono'), size: 12 };
+    if (typeof Chart === 'undefined') {
+        setYtdHistoryNote('The combined chart couldn’t load. Individual histories are available below.', true);
+        return;
+    }
+    setYtdHistoryNote('', false);
     performanceChart = new Chart(ctx, {
         type: 'line', data: { datasets: [...datasets, median] },
         options: {
