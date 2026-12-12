@@ -2736,13 +2736,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 }
 
 /* Phone performance: current returns first, individual history on demand. */
-.mobile-race-rankings { display: none; }
-@media (max-width: 760px) {
-    #race :is(.race-numbers, .chart-container, .race-scale, .performance-key, .performance-pick) {
-        display: none;
-    }
-    #race .mobile-race-rankings { display: block; padding: 7px 13px 13px; }
-}
 
 /* Phone scoreboard: rank reads across then down, 30 picks in 15 rows. */
 .compact-standings-key { display: none; }

@@ -263,20 +263,12 @@ body { font-family: var(--field-sans); }
 }
 
 /* The thesis follows the individual chart rather than living in a second list. */
-.performance-pick { max-width: 48rem; padding: 15px 16px 20px; border-top: 1px solid var(--border-color); }
-.performance-pick[hidden] { display: none; }
-.performance-pick > h3 { margin: 0 0 9px; font: 750 1rem var(--field-sans); }
 .pick-thesis { padding: 8px 0 12px; color: var(--text-secondary); }
 .pick-thesis h3 { margin: 0 0 5px; color: var(--text-primary); font: 650 .7rem var(--field-mono); text-transform: uppercase; letter-spacing: .09em; }
 .pick-thesis p { margin: 0; max-width: 72ch; font-size: .84rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .pick-history-empty { margin: 6px 0; color: var(--text-secondary); font-size: .78rem; }
 
-/* One Performance card with a button alternative to the phone swipe gesture. */
-.performance-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 13px 8px; border-bottom: 1px solid var(--border-color); }
-.performance-switch [role="group"] { display: flex; gap: 3px; }
-.performance-switch button { min-height: 38px; padding: 5px 14px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); font: 700 .72rem var(--field-mono); cursor: pointer; }
-.performance-switch button[aria-pressed="true"] { border-color: var(--field-rule); background: var(--bg-tertiary); color: var(--text-primary); }
-.performance-swipe-hint, .performance-active-label { display: none; color: var(--text-secondary); font: 500 .67rem var(--field-mono); }
+/* Shared Performance carousel on every screen size. */
 .performance-views [hidden] { display: none; }
 /* Clip the off-screen card without becoming a scroll container, which is what was
    stealing vertical page scrolls. pan-y leaves vertical movement to the page. */
@@ -291,53 +283,51 @@ body { font-family: var(--field-sans); }
 .performance-viewport.is-dragging,
 .performance-viewport.is-dragging * { user-select: none; cursor: grabbing; }
 .performance-viewport * { touch-action: pan-y pinch-zoom; }
-.performance-track { display: flex; align-items: flex-start; gap: 0; width: 100%; }
+.performance-track { display: flex; align-items: flex-start; gap: 10px; width: 100%; }
 .performance-pane { flex: 0 0 100%; min-width: 0; }
 .performance-pane-heading { padding: 11px 13px 4px; }
-.performance-ytd-heading { display: none; }
 .performance-pane-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 1.45em; color: var(--text-primary); font: 650 .69rem/1.45 var(--field-mono); }
 .performance-pane-meta > :last-child { text-align: end; }
 .performance-pane-heading p { margin: 3px 0 0; color: var(--text-secondary); font-size: .73rem; }
-#race .daily-race-rankings { display: block; padding: 7px 13px 13px; }
-@media (min-width: 761px) {
-    #race .daily-race-rankings { max-width: 900px; }
+#race .mobile-race-rankings { display: block; padding: 7px 13px 13px; }
+#race .performance-views { border: 0; background: transparent; overflow: visible; }
+.performance-switch { display: grid; grid-template-columns: 1fr auto 1fr; padding: 0 3px 4px; border: 0; }
+.performance-switch [role="group"] { display: flex; }
+.performance-switch button,
+.performance-switch button[aria-pressed="true"] {
+    position: relative;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
 }
-@media (max-width: 760px) {
-    #race .performance-views { border: 0; background: transparent; overflow: visible; }
-    .performance-switch { display: grid; grid-template-columns: 1fr auto 1fr; padding: 0 3px 4px; border: 0; }
-    .performance-switch [role="group"] { gap: 0; }
-    .performance-switch button,
-    .performance-switch button[aria-pressed="true"] {
-        position: relative;
-        width: 44px;
-        min-height: 44px;
-        padding: 0;
-        border: 0;
-        background: transparent;
-    }
-    .performance-switch button::before {
-        content: "";
-        display: block;
-        width: 8px;
-        height: 8px;
-        margin: auto;
-        border-radius: 50%;
-        background: var(--text-secondary);
-        opacity: .45;
-        transition: width .22s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, background-color .22s ease;
-    }
-    .performance-switch button[aria-pressed="true"]::before { width: 18px; border-radius: 9px; background: var(--text-primary); opacity: 1; }
-    .performance-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-    .performance-active-label, .performance-swipe-hint { display: inline; }
-    .performance-active-label { color: var(--text-primary); font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
-    .performance-swipe-hint { text-align: end; }
-    .performance-track { gap: 10px; }
-    .performance-track:not(:has(details[open])) { align-items: stretch; }
-    .performance-ytd-heading { display: block; }
-    .performance-pane {
-        background: var(--bg-secondary);
-        border: 1px solid var(--border-color);
-    }
+.performance-switch button::before {
+    content: "";
+    display: block;
+    width: 8px;
+    height: 8px;
+    margin: auto;
+    border-radius: 50%;
+    background: var(--text-secondary);
+    opacity: .45;
+    transition: width .22s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, background-color .22s ease;
+}
+.performance-switch button[aria-pressed="true"]::before { width: 18px; border-radius: 9px; background: var(--text-primary); opacity: 1; }
+.performance-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.performance-active-label, .performance-swipe-hint { color: var(--text-secondary); font: 500 .67rem var(--field-mono); }
+.performance-active-label { color: var(--text-primary); font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
+.performance-swipe-hint { text-align: end; }
+.performance-track:not(:has(details[open])) { align-items: stretch; }
+.performance-pane {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+.performance-pointer-hint { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .performance-touch-hint { display: none; }
+    .performance-pointer-hint { display: inline; }
 }
 
 /* Shared type roles: emphasis comes from hierarchy, not one-off sizes. */
@@ -383,7 +373,6 @@ body { font-family: var(--field-sans); }
 .week-brief-item > strong { font-family: var(--field-mono); }
 .hero-section .snapshot-metrics span { line-height: 1.35; }
 .hero-section .snapshot-metrics strong { color: var(--hero-ink); }
-.performance-pick > h3 { font: 750 var(--type-panel)/1.15 var(--field-sans); }
 .mini-return-axis { line-height: 1; }
 .return-spread-table tbody th { font-size: var(--type-body); font-weight: 650; }
 .return-spread-table th, .return-spread-table td { padding: var(--row-pad) 8px; }
@@ -489,5 +478,3 @@ body { font-family: var(--field-sans); }
 }
 
 .ytd-history-note { margin: 0; padding: 10px 13px 4px; color: var(--text-secondary); font-size: var(--type-meta); }
-#race .ytd-list-fallback #mobileRaceRankings { display: block; padding: 7px 13px 13px; }
-#race .ytd-list-fallback :is(.race-numbers, .chart-container, .race-scale, .performance-key, .performance-pick) { display: none; }
