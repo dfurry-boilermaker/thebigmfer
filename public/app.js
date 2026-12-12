@@ -1345,8 +1345,6 @@ function renderReturnSpread(data) {
 
     const first = picks[0], last = picks[picks.length - 1];
     const fullLabel = pick => escapeHtml(pick.name ? `${pick.name} (${pick.symbol})` : pick.symbol);
-    // Keep the wheel legible when next season's larger roster fills it up.
-    const showNamesOnWheel = picks.length <= 18;
     const { zero, radius } = returnSpreadGeometry(picks);
     const step = 2 * Math.PI / picks.length;
     const gap = Math.min(0.035, step * 0.16);
@@ -1360,7 +1358,7 @@ function renderReturnSpread(data) {
         const end = start + step - gap, mid = (start + end) / 2;
         const large = end - start > Math.PI ? 1 : 0;
         const inner = Math.min(zero, radius(value)), outer = Math.max(zero, radius(value));
-        const tip = `<title>${fullLabel(pick)}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
+        const tip = `<title>${ticker}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
         if (value !== 0) {
             segments.push(`<path class="${colors(value)}" d="M ${point(outer, start)} A ${fmt(outer)} ${fmt(outer)} 0 ${large} 1 ${point(outer, end)} L ${point(inner, end)} A ${fmt(inner)} ${fmt(inner)} 0 ${large} 0 ${point(inner, start)} Z">${tip}</path>`);
         } else {
@@ -1369,16 +1367,12 @@ function renderReturnSpread(data) {
         const labelRadius = picks.length > 18 && index % 2 ? 255 : 231;
         guides.push(`<path class="return-wheel-guide" d="M ${point(outer + 4, mid)} L ${point(labelRadius - 13, mid)}"/>`);
         const [x, y] = point(labelRadius, mid).split(' ');
-        const name = Array.from(pick.name || '');
-        const shortName = escapeHtml(name.length > 11 ? name.slice(0, 10).join('') + '…' : name.join(''));
-        const labelY = showNamesOnWheel && Math.sin(mid) < -0.6 ? Number(y) - 8 : y;
-        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${labelY}">${ticker}${showNamesOnWheel && shortName
-            ? `<tspan class="return-wheel-manager" x="${x}" dy="18">${shortName}</tspan>` : ''}</text>`);
+        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}</text>`);
     });
 
     const board = picks.map(pick => `<tr><th scope="row">${fullLabel(pick)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
     const spread = picks.length > 1
-        ? `${fullLabel(first)} and ${fullLabel(last)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
+        ? `${escapeHtml(first.symbol)} and ${escapeHtml(last.symbol)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
         : 'Only one pick has a YTD return so far.';
 
     container.innerHTML = `

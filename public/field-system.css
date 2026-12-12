@@ -215,7 +215,6 @@ body { font-family: var(--field-sans); }
     text-transform: none;
 }
 .return-wheel-ticker, .return-wheel-center, .return-wheel-subtitle { font-family: var(--field-mono); }
-.return-wheel-manager { fill: var(--text-secondary); font: 600 17px var(--field-sans); }
 .return-spread-table th[scope="row"] { overflow-wrap: anywhere; }
 .return-spread-table td { white-space: nowrap; }
 .return-spread-table td, .index-symbol { font-family: var(--field-mono); }
