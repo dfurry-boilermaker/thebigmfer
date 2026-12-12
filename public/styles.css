@@ -2525,10 +2525,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .podium-card > strong { margin-top: auto; font-size: .95rem; }
 }
 
-.race-toolbar { padding: 14px 16px 0; }
-.race-modes { display: inline-flex; padding: 3px; gap: 2px; background: var(--bg-tertiary); border-radius: 8px; }
-.race-modes button { padding: 8px 14px; background: transparent; color: var(--text-secondary); border: 0; border-radius: 6px; font: inherit; font-size: .82rem; cursor: pointer; }
-.race-modes button[aria-pressed=true] { background: var(--bg-secondary); color: var(--text-primary); box-shadow: 0 1px 3px #0002; font-weight: 650; }
 .race-numbers { display:flex; gap: 26px; padding: 14px 16px; }
 .race-numbers strong,.race-numbers span { display:block; }
 .race-numbers span,.race-scale { color:var(--text-secondary); font-size:.78rem; }
@@ -2540,7 +2536,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 .performance-key[hidden] { display:none; }
 @media (max-width:760px) {
     #race .chart-container { height:260px; min-height:260px; }
-    .race-modes button { min-height:44px; }
     .performance-key { flex-wrap:nowrap; overflow-x:auto; }
     .performance-key button { flex:none; min-height:44px; }
 }
@@ -2740,19 +2735,19 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .return-wheel-ticker { font-size: 18px; }
 }
 
-/* Mobile All picks: current returns first, individual history on demand. */
+/* Phone performance: current returns first, individual history on demand. */
 .mobile-race-rankings { display: none; }
 @media (max-width: 760px) {
-    #race .is-all-picks :is(.race-numbers, .chart-container, .race-scale, .performance-key) {
+    #race :is(.race-numbers, .chart-container, .race-scale, .performance-key) {
         display: none;
     }
-    #race .is-all-picks .mobile-race-rankings { display: block; padding: 7px 13px 13px; }
+    #race .mobile-race-rankings { display: block; padding: 7px 13px 13px; }
     .mobile-race-caption { color: var(--text-secondary); font-size: .73rem; margin: 3px 0 7px; }
     .mobile-race-rankings ol { list-style: none; margin: 0; padding: 0; }
     .mobile-race-rankings li + li { border-top: 1px solid var(--border-color); }
     .mobile-race-rankings summary {
         display: grid;
-        grid-template-columns: 3.4rem minmax(0, 1fr) 4.15rem .5rem;
+        grid-template-columns: clamp(4.1rem, 21vw, 6.3rem) minmax(0, 1fr) 4.15rem .5rem;
         align-items: center;
         gap: clamp(4px, 1.5vw, 8px);
         min-height: 44px;
@@ -2763,7 +2758,9 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     }
     .mobile-race-rankings summary::-webkit-details-marker { display: none; }
     .mobile-race-rankings summary:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+    .mobile-race-identity { display: grid; gap: 1px; min-width: 0; padding-block: 3px; line-height: 1.1; }
     .mobile-race-ticker { font-weight: 700; overflow-wrap: anywhere; }
+    .mobile-race-manager { color: var(--text-secondary); font-size: .68rem; overflow-wrap: anywhere; }
     .mobile-race-rankings strong { text-align: right; white-space: nowrap; }
     .mobile-race-rankings strong.gain { color: var(--color-positive); }
     .mobile-race-rankings strong.loss { color: var(--color-negative); }
