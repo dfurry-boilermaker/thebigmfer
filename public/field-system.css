@@ -276,7 +276,11 @@ body { font-family: var(--field-sans); }
 .performance-switch button[aria-pressed="true"] { border-color: var(--field-rule); background: var(--bg-tertiary); color: var(--text-primary); }
 .performance-swipe-hint, .performance-active-label { display: none; color: var(--text-secondary); font: 500 .67rem var(--field-mono); }
 .performance-views [hidden] { display: none; }
-.performance-session { margin: 0; padding: 11px 13px 0; color: var(--text-secondary); font: 650 .69rem/1.45 var(--field-mono); }
+.performance-pane-heading { padding: 11px 13px 4px; }
+.performance-ytd-heading { display: none; }
+.performance-pane-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 1.45em; color: var(--text-primary); font: 650 .69rem/1.45 var(--field-mono); }
+.performance-pane-meta > :last-child { text-align: end; }
+.performance-pane-heading p { margin: 3px 0 0; color: var(--text-secondary); font-size: .73rem; }
 #race .daily-race-rankings { display: block; padding: 7px 13px 13px; }
 @media (min-width: 761px) {
     #race .daily-race-rankings { max-width: 900px; }
@@ -317,6 +321,8 @@ body { font-family: var(--field-sans); }
     }
     .performance-viewport::-webkit-scrollbar { display: none; }
     .performance-track { display: flex; position: relative; align-items: flex-start; gap: 10px; }
+    .performance-track:not(:has(details[open])) { align-items: stretch; }
+    .performance-ytd-heading { display: block; }
     .performance-pane {
         min-width: 0;
         flex: 0 0 100%;
