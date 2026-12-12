@@ -164,7 +164,7 @@ body { font-family: var(--field-sans); }
 .hero-section .snapshot-metrics { gap: 9px 14px; }
 .hero-section .snapshot-metrics span { color: var(--hero-muted); font: 500 .65rem var(--field-mono); }
 .hero-section .snapshot-metrics strong { color: var(--hero-ink); font: 650 clamp(.88rem, 2vw, 1.22rem) var(--field-mono); }
-.dashboard-grid { gap: clamp(18px, 2.8vw, 38px); }
+.dashboard-grid { display: block; }
 .editorial-heading, #race .section-heading, #standings .section-heading { flex-direction: row; flex-wrap: wrap; align-items: end; gap: 6px 13px; margin-bottom: 11px; border-top: 1px solid var(--field-rule); padding-top: 11px; }
 .section-code { display: block; margin-bottom: 5px; color: var(--text-secondary); }
 .editorial-heading h2, #race h2, #standings h2, .week-brief .week-brief-heading h2 {
@@ -196,7 +196,7 @@ body { font-family: var(--field-sans); }
 .week-brief .week-brief-heading h2 { font-size: 1.27rem; letter-spacing: -.035em; }
 .week-brief .week-brief-heading > span { color: var(--text-secondary); font-family: var(--field-mono); }
 .week-brief-item { padding-inline: 16px; }
-#draft { border: 0; padding: 0; }
+#draft { order: 3; border: 0; padding: 0; }
 #draft .section-heading #claimCount { font-family: var(--field-mono); }
 #draft .section-description { color: var(--text-secondary); }
 #draftList ol { gap: 0; background: var(--bg-secondary); border: 1px solid var(--border-color); }
@@ -257,3 +257,12 @@ body { font-family: var(--field-sans); }
 @media (forced-colors: active) {
     .hero-section, .hero-field, .eyebrow i { border: 1px solid CanvasText; }
 }
+
+/* The thesis follows the individual chart rather than living in a second list. */
+.performance-pick { max-width: 48rem; padding: 15px 16px 20px; border-top: 1px solid var(--border-color); }
+.performance-pick[hidden] { display: none; }
+.performance-pick > h3 { margin: 0 0 9px; font: 750 1rem var(--field-sans); }
+.pick-thesis { padding: 8px 0 12px; color: var(--text-secondary); }
+.pick-thesis h3 { margin: 0 0 5px; color: var(--text-primary); font: 650 .7rem var(--field-mono); text-transform: uppercase; letter-spacing: .09em; }
+.pick-thesis p { margin: 0; max-width: 72ch; font-size: .84rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.pick-history-empty { margin: 6px 0; color: var(--text-secondary); font-size: .78rem; }

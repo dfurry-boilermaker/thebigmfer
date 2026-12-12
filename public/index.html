@@ -25,10 +25,9 @@
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="#race">The race</a>
-                <a href="#draft" id="draftLink" hidden>2027 picks</a>
-                <a href="#standings">Standings</a>
                 <a href="#insights">Insights</a>
                 <a href="#dividends-section">Dividends</a>
+                <a href="#draft" id="draftLink" hidden>2027 picks</a>
             </nav>
             <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light and dark theme">
                 <span class="theme-toggle-track"><span class="theme-toggle-handle">
@@ -57,6 +56,7 @@
 
             <div class="dashboard-grid">
                 <section id="race" class="chart-section" aria-labelledby="raceTitle">
+                    <span id="standings" aria-hidden="true"></span>
                     <div class="section-heading editorial-heading race-heading">
                         <div><span class="section-code" aria-hidden="true">01 / The race</span><h2 id="raceTitle">Performance</h2></div>
                     </div>
@@ -64,18 +64,12 @@
                         <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
                         <div class="race-numbers" id="raceLead" aria-live="polite"></div>
                         <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
-                        <p class="race-scale">YTD return · Compressed scale · Select a ticker to trace its line</p><div id="performanceKey" class="performance-key" role="group" aria-label="Highlight a pick"></div>
+                        <p class="race-scale">YTD return · Compressed scale · Select a pick for its chart and thesis</p>
+                        <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
+                        <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
                     </div>
                 </section>
 
-                <section id="standings" class="leaderboard-section" aria-labelledby="standingsTitle">
-                    <div class="section-heading editorial-heading standings-heading">
-                        <div><span class="section-code" aria-hidden="true">02 / The field</span><h2 id="standingsTitle">Standings</h2></div>
-                        <span class="compact-standings-key">YTD return · Tap for thesis</span>
-                    </div>
-                    <p class="standings-hint">Select a row to read the manager’s thesis.</p>
-                    <div id="leaderboard" class="leaderboard" aria-live="polite"><div class="loading">Loading the standings…</div></div>
-                </section>
             </div>
 
             <section id="weeklyRecap" class="week-brief" aria-labelledby="weekBriefTitle" hidden>
@@ -86,26 +80,8 @@
                 <ul class="week-brief-list" id="weekBriefItems" role="list"></ul>
             </section>
 
-            <section class="podium-section" aria-labelledby="podiumTitle">
-                <div class="section-heading editorial-heading">
-                    <div><h2 id="podiumTitle">Top three</h2></div>
-                    <span class="section-aside">Year-to-date returns</span>
-                </div>
-                <div id="podium" class="podium-grid" aria-live="polite"><div class="loading">Loading the leaders…</div></div>
-            </section>
-
-            <section id="draft" aria-labelledby="draftTitle" hidden>
-                <div class="section-heading editorial-heading">
-                    <div><span class="section-code" aria-hidden="true">03 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
-                    <span id="claimCount"></span>
-                </div>
-                <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>
-                <p id="draftStatus" role="status">Loading claims…</p>
-                <div id="draftList"></div>
-            </section>
-
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">04 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">02 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
                         <h3 id="returnSpreadTitle">YTD return spread</h3>
@@ -121,8 +97,17 @@
             </section>
 
             <section id="dividends-section" class="dividends-section" aria-labelledby="dividendsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">05 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
                 <div id="dividends" class="dividends"><div class="loading">Loading dividend data…</div></div>
+            </section>
+            <section id="draft" aria-labelledby="draftTitle" hidden>
+                <div class="section-heading editorial-heading">
+                    <div><span class="section-code" aria-hidden="true">04 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
+                    <span id="claimCount"></span>
+                </div>
+                <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>
+                <p id="draftStatus" role="status">Loading claims…</p>
+                <div id="draftList"></div>
             </section>
         </main>
         <footer class="site-footer"><span>THE BIG MFER · <span data-year></span> SEASON</span><span>For bragging rights, not investment advice.</span></footer>
