@@ -25,7 +25,7 @@
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="#race">The race</a>
-                <a href="#daily-performance">Daily</a>
+                <a href="#daily-performance" id="dailyPerformanceLink">Daily</a>
                 <a href="#insights">Insights</a>
                 <a href="#dividends-section">Dividends</a>
                 <a href="#draft" id="draftLink" hidden>2027 picks</a>
@@ -61,13 +61,26 @@
                     <div class="section-heading editorial-heading race-heading">
                         <div><span class="section-code" aria-hidden="true">01 / The race</span><h2 id="raceTitle">Performance</h2></div>
                     </div>
-                    <div class="chart-panel">
-                        <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
-                        <div class="race-numbers" id="raceLead" aria-live="polite"></div>
-                        <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
-                        <p class="race-scale">YTD return · Compressed scale · Select a pick for its chart and thesis</p>
-                        <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
-                        <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
+                    <div id="performanceViews" class="chart-panel performance-views">
+                        <div class="performance-switch">
+                            <div id="performanceModes" role="group" aria-label="Performance time period">
+                                <button type="button" data-performance-view="ytd" aria-controls="ytdPerformance" aria-pressed="true">YTD</button>
+                                <button type="button" data-performance-view="daily" aria-controls="daily-performance" aria-pressed="false">Daily</button>
+                            </div>
+                            <span class="performance-swipe-hint" aria-hidden="true">Swipe to switch</span>
+                        </div>
+                        <div id="ytdPerformance">
+                            <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
+                            <div class="race-numbers" id="raceLead" aria-live="polite"></div>
+                            <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
+                            <p class="race-scale">YTD return · Compressed scale · Select a pick for its chart and thesis</p>
+                            <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
+                            <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
+                        </div>
+                        <div id="daily-performance" hidden>
+                            <p id="dailyStatus" class="performance-session" role="status">Loading daily quotes…</p>
+                            <div id="dailyRaceRankings" class="mobile-race-rankings daily-race-rankings" aria-label="Regular-session price changes by pick"></div>
+                        </div>
                     </div>
                 </section>
 
@@ -81,19 +94,9 @@
                 <ul class="week-brief-list" id="weekBriefItems" role="list"></ul>
             </section>
 
-            <section id="daily-performance" aria-labelledby="dailyTitle">
-                <div class="section-heading editorial-heading">
-                    <div><span class="section-code" aria-hidden="true">02 / Latest session</span><h2 id="dailyTitle">Daily performance</h2></div>
-                </div>
-                <div class="daily-panel">
-                    <p class="daily-date" id="dailyStatus" role="status">Loading daily quotes…</p>
-                    <p class="daily-caption">Regular-session price change vs. the previous close.</p>
-                    <div id="dailyChart"></div>
-                </div>
-            </section>
 
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">02 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
                         <h3 id="returnSpreadTitle">YTD return spread</h3>
@@ -109,12 +112,12 @@
             </section>
 
             <section id="dividends-section" class="dividends-section" aria-labelledby="dividendsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">04 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
                 <div id="dividends" class="dividends"><div class="loading">Loading dividend data…</div></div>
             </section>
             <section id="draft" aria-labelledby="draftTitle" hidden>
                 <div class="section-heading editorial-heading">
-                    <div><span class="section-code" aria-hidden="true">05 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
+                    <div><span class="section-code" aria-hidden="true">04 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
                     <span id="claimCount"></span>
                 </div>
                 <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>

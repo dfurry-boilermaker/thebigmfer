@@ -425,7 +425,7 @@ function getDailySession(quote) {
         : time instanceof Date ? time.getTime() : typeof time === 'string' ? Date.parse(time) : NaN;
     if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(previous) || previous <= 0 ||
         !Number.isFinite(asOf) || asOf <= 0 || asOf > Date.now() + 300000) return null;
-    return { returnPct: ((price - previous) / previous) * 100, asOf };
+    return { returnPct: ((price - previous) / previous) * 100, previousClose: previous, asOf };
 }
 
 // Compute the full leaderboard entry for one manager from a live quote.

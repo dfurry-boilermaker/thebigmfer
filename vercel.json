@@ -3,6 +3,9 @@
     "api/stocks/current.js": {
       "maxDuration": 30
     },
+    "api/stocks/intraday.js": {
+      "maxDuration": 15
+    },
     "api/stocks/monthly.js": {
       "maxDuration": 30
     },
