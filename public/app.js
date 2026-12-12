@@ -1718,50 +1718,60 @@ function renderDividends(data) {
     const container = document.getElementById('dividends');
     if (!container) return;
 
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const formatExDate = iso => {
-        const date = new Date(iso + 'T12:00:00');
-        return `${monthNames[date.getMonth()]} ${date.getDate()}`;
-    };
-
+    const dateLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+    const cash = new Intl.NumberFormat('en-US', {
+        style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4
+    });
     const payers = data
-        .filter(d => d.totalPerShare > 0)
-        .sort((a, b) => (b.yieldPct || 0) - (a.yieldPct || 0));
-    const nonPayers = data.filter(d => !d.totalPerShare || d.totalPerShare <= 0);
+        .filter(pick => pick.totalPerShare > 0)
+        .sort((a, b) => (b.yieldPct ?? -Infinity) - (a.yieldPct ?? -Infinity) || a.symbol.localeCompare(b.symbol));
+    const nonPayers = data.filter(pick => !(pick.totalPerShare > 0));
 
     if (payers.length === 0) {
         container.innerHTML = `<div class="empty-state"><p>No dividends paid in ${competitionSeason.year} yet.</p></div>`;
         return;
     }
 
-    const rows = payers.map(item => {
-        const paymentChips = item.payments.map(p => `
-            <span class="dividend-payment">${formatExDate(p.date)} &middot; $${p.amount.toFixed(p.amount < 0.1 ? 3 : 2)}</span>
-        `).join('');
+    const rows = payers.map(pick => {
+        const payments = (Array.isArray(pick.payments) ? pick.payments : [])
+            .filter(payment => Number.isFinite(Date.parse(payment.date)) && Number.isFinite(payment.amount))
+            .sort((a, b) => b.date.localeCompare(a.date));
+        const payoutRows = payments.map(payment => `<li>
+            <time datetime="${escapeHtml(payment.date)}">${dateLabel.format(new Date(payment.date))}</time>
+            <strong>${cash.format(payment.amount)}</strong>
+        </li>`).join('');
+        const points = Number.isFinite(pick.yieldPct) ? `+${pick.yieldPct.toFixed(2)} pts` : '—';
 
-        return `
-            <div class="dividend-row">
-                <div class="dividend-identity">
-                    <span class="dividend-name">${escapeHtml(item.name)}</span>
-                    <span class="dividend-symbol">${escapeHtml(item.symbol)}</span>
-                </div>
-                <div class="dividend-payments">${paymentChips}</div>
-                <div class="dividend-totals">
-                    <span class="dividend-total">$${item.totalPerShare.toFixed(2)}/share</span>
-                    <span class="dividend-yield">${item.yieldPct !== null ? '+' + item.yieldPct.toFixed(2) + '% to YTD' : '-'}</span>
-                </div>
+        return `<details class="dividend-disclosure" name="dividend-payouts">
+            <summary class="dividend-score-row">
+                <span class="dividend-pick-name"><strong>${escapeHtml(pick.symbol)}</strong><span>${escapeHtml(pick.name)}</span></span>
+                <span class="dividend-impact">${points}</span>
+                <span class="dividend-paid">${cash.format(pick.totalPerShare)} / share</span>
+                <span class="dividend-arrow" aria-hidden="true"></span>
+            </summary>
+            <div class="dividend-payout-detail">
+                <div class="dividend-payout-labels"><span>Ex-dividend date</span><span>Cash per share</span></div>
+                ${payoutRows ? `<ul role="list">${payoutRows}</ul>` : '<p>No individual payout dates available.</p>'}
             </div>
-        `;
+        </details>`;
     }).join('');
 
-    const footnote = nonPayers.length > 0
-        ? `<details class="pick-details"><summary>No dividends recorded (${nonPayers.length})</summary><p class="dividends-footnote">${nonPayers.map(d => `${escapeHtml(d.symbol)} (${escapeHtml(d.name)})`).join(', ')}</p></details>`
+    const footnote = nonPayers.length
+        ? `<details class="dividend-no-payouts"><summary>No dividends recorded (${nonPayers.length})</summary>
+             <p>${nonPayers.map(pick => `${escapeHtml(pick.name)} (${escapeHtml(pick.symbol)})`).join(', ')}</p></details>`
         : '';
 
-    container.innerHTML = `
-        <div class="dividend-list">${rows}</div>
+    container.innerHTML = `<div class="dividend-list dividend-scorecard">
+        <div class="dividend-overview">
+            <strong>${payers.length} of ${data.length} picks paid dividends</strong>
+            <p>Tap a pick to see its payout dates and amounts.</p>
+        </div>
+        <div class="dividend-score-row dividend-column-labels" aria-hidden="true">
+            <span>Pick</span><span>Added to YTD</span><span>Cash per share</span>
+        </div>
+        ${rows}
         ${footnote}
-    `;
+    </div>`;
 }
 
 // Initial load
