@@ -381,7 +381,6 @@ function initPerformanceViews() {
     followLink();
 
     let start = null;
-    let suppressClickUntil = 0;
     shell.addEventListener('touchstart', event => {
         start = matchMedia('(max-width: 760px)').matches && event.touches.length === 1
             ? event.touches[0] : null;
@@ -394,15 +393,8 @@ function initPerformanceViews() {
         if (!finger) return;
         const x = finger.clientX - began.clientX, y = finger.clientY - began.clientY;
         if (Math.abs(x) < 55 || Math.abs(x) < Math.abs(y) * 1.5) return;
-        suppressClickUntil = Date.now() + 220;
         setView(x < 0 ? 'daily' : 'ytd');
     }, { passive: true });
-    shell.addEventListener('click', event => {
-        if (Date.now() < suppressClickUntil && event.detail && event.target.closest('summary')) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
-    }, true);
 }
 
 async function loadIntradayChart(detail) {
