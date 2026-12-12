@@ -354,102 +354,339 @@ function initPerformanceViews() {
     const viewport = document.getElementById('performanceViewport');
     const nav = document.getElementById('performanceModes');
     const liveLabel = document.getElementById('performanceActiveLabel');
-    if (!viewport || !nav) return;
+    const track = viewport?.querySelector('.performance-track');
     const panes = {
         ytd: document.getElementById('ytdPerformance'),
         daily: document.getElementById('daily-performance')
     };
-    const phone = matchMedia('(max-width: 760px)');
+    // A horizontal overflow box was stealing vertical page scrolls, and a settle
+    // timer called scrollTo while the browser was still snapping. Track the finger
+    // ourselves and let the page keep vertical movement (touch-action: pan-y).
+    if (!viewport || !track || !nav || !panes.ytd || !panes.daily) return;
+    const order = ['ytd', 'daily'];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    let settleTimer;
-    let touching = false;
-    let repairTarget = null;
-    let lastWidth = 0;
+    const samples = [];
+    let index = order.indexOf(activePerformanceView);
+    if (index < 0) index = 0;
+    let x = 0;
+    let width = 0;
+    let gap = 0;
+    let frame = 0;
+    let animating = false;
+    let dragging = false;
+    let activePointer = null;
+    let axis = null;
+    let origin = 0;
+    let startX = 0;
+    let startY = 0;
+    let latestX = 0;
+    let dragIndex = 0;
+    let interrupted = false;
+    let queued = false;
+    let lastWidth = -1;
+    let wheelAccum = 0;
+    let wheelUsed = false;
+    let wheelTimer = 0;
+    let ready = false;
 
-    function fitCard() {
-        const height = phone.matches ? Math.ceil(panes[activePerformanceView].getBoundingClientRect().height) + 'px' : '';
-        if (viewport.style.height !== height) viewport.style.height = height;
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    function measure() {
+        width = viewport.clientWidth;
+        const raw = parseFloat(getComputedStyle(track).columnGap);
+        gap = Number.isFinite(raw) ? raw : 0;
     }
-
-    function setActive(mode) {
-        const changed = activePerformanceView !== mode;
+    function stride() {
+        return Math.max(1, width + gap);
+    }
+    function resist(delta) {
+        const span = Math.max(1, width);
+        const sign = Math.sign(delta);
+        return sign * span * 0.28 * (1 - Math.exp(-Math.abs(delta) / (span * 0.45)));
+    }
+    function rubber(next) {
+        const min = -(order.length - 1) * stride();
+        if (next > 0) return resist(next);
+        if (next < min) return min + resist(next - min);
+        return next;
+    }
+    function heightFor(px) {
+        const span = stride();
+        const pos = clamp(-px / span, 0, order.length - 1);
+        const i = Math.min(order.length - 1, Math.floor(pos + 1e-6));
+        const f = clamp(pos - i, 0, 1);
+        const a = panes[order[i]].offsetHeight;
+        const b = panes[order[Math.min(order.length - 1, i + 1)]].offsetHeight;
+        if (f < 0.001) return a;
+        return Math.round(a + (b - a) * f);
+    }
+    function apply() {
+        track.style.transform = `translate3d(${x}px,0,0)`;
+        const height = heightFor(x);
+        if (height > 0) viewport.style.height = `${height}px`;
+    }
+    function paint(mode) {
+        if (!panes[mode]) return;
         activePerformanceView = mode;
-        for (const [key, pane] of Object.entries(panes)) {
-            const selected = key === mode;
-            pane.hidden = !phone.matches && !selected;
-            // The adjacent card must stay visible while dragging but should not take focus.
-            pane.inert = !selected;
-            pane.setAttribute('aria-hidden', String(!selected));
-        }
-        nav.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.performanceView === mode)));
+        viewport.dataset.performanceView = mode;
+        nav.querySelectorAll('button').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.performanceView === mode));
+        });
         const label = mode === 'ytd' ? 'YTD' : 'Daily';
         if (liveLabel && liveLabel.textContent !== label) liveLabel.textContent = label;
-        fitCard();
+    }
+    function resizeCharts() {
+        if (typeof Chart === 'undefined') return;
+        for (const canvas of track.querySelectorAll('canvas')) {
+            const chart = Chart.getChart(canvas);
+            if (chart && canvas.clientWidth > 0 && canvas.clientHeight > 0) chart.resize();
+        }
+    }
+    function settle(mode) {
+        paint(mode);
+        for (const [key, pane] of Object.entries(panes)) {
+            const selected = key === mode;
+            pane.inert = !selected;
+            pane.setAttribute('aria-hidden', String(!selected));
+            if (ready && !selected && pane.contains(document.activeElement)) viewport.focus({ preventScroll: true });
+        }
         if (mode === 'daily') {
             const open = panes.daily.querySelector('details[open]');
             if (open) loadIntradayChart(open);
-        } else if (changed && performanceChart) {
-            requestAnimationFrame(() => performanceChart?.resize());
         }
+        requestAnimationFrame(resizeCharts);
     }
-
+    function cancelAnimation() {
+        animating = false;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+    }
+    function animateTo(dest, velocity = 0) {
+        cancelAnimation();
+        const from = x;
+        const distance = Math.abs(dest - from);
+        if (distance < 0.5 || reducedMotion.matches) {
+            x = dest;
+            apply();
+            settle(order[index]);
+            return;
+        }
+        animating = true;
+        const duration = clamp(200 + distance * 0.45 - Math.min(80, Math.abs(velocity) * 50), 200, 440);
+        const start = performance.now();
+        const step = now => {
+            const t = Math.min(1, (now - start) / duration);
+            const eased = 1 - (1 - t) ** 3;
+            x = from + (dest - from) * eased;
+            apply();
+            if (t < 1) frame = requestAnimationFrame(step);
+            else {
+                animating = false;
+                frame = 0;
+                x = dest;
+                apply();
+                settle(order[index]);
+            }
+        };
+        frame = requestAnimationFrame(step);
+    }
+    function nudge(direction) {
+        if (reducedMotion.matches) return;
+        cancelAnimation();
+        const base = -index * stride();
+        const peak = direction * Math.min(28, width * 0.07);
+        const start = performance.now();
+        animating = true;
+        const step = now => {
+            const t = Math.min(1, (now - start) / 240);
+            x = base + peak * Math.sin(t * Math.PI);
+            apply();
+            if (t < 1) frame = requestAnimationFrame(step);
+            else {
+                animating = false;
+                frame = 0;
+                x = base;
+                apply();
+            }
+        };
+        frame = requestAnimationFrame(step);
+    }
+    function goTo(nextIndex, animate = true, velocity = 0) {
+        const last = order.length - 1;
+        const clamped = clamp(nextIndex, 0, last);
+        const dest = -clamped * stride();
+        if ((nextIndex < 0 || nextIndex > last) && Math.abs(x - dest) < 1) {
+            if (animate) nudge(nextIndex < 0 ? 1 : -1);
+            return;
+        }
+        index = clamped;
+        paint(order[index]);
+        if (!animate) {
+            cancelAnimation();
+            x = dest;
+            apply();
+            settle(order[index]);
+            return;
+        }
+        animateTo(dest, velocity);
+    }
     function navigate(mode, animate = false) {
-        if (!Object.hasOwn(panes, mode)) return;
-        clearTimeout(settleTimer);
-        repairTarget = null;
-        if (!phone.matches || !animate || reducedMotion.matches) {
-            setActive(mode);
-            if (phone.matches) viewport.scrollLeft = panes[mode].offsetLeft;
-        } else {
-            viewport.scrollTo({ left: panes[mode].offsetLeft, behavior: 'smooth' });
+        const next = order.indexOf(mode);
+        if (next < 0) return;
+        goTo(next, animate);
+    }
+    function relayout() {
+        measure();
+        if (!width) return;
+        lastWidth = width;
+        if (activePointer !== null) {
+            activePointer = null;
+            axis = null;
+            releaseWindow();
         }
+        cancelAnimation();
+        dragging = false;
+        viewport.classList.remove('is-dragging');
+        x = -index * stride();
+        apply();
+        settle(order[index]);
     }
-
-    function pickSettledCard() {
-        clearTimeout(settleTimer);
-        if (!phone.matches || touching) return;
-        const x = viewport.scrollLeft;
-        const snapPoint = mode => Math.min(panes[mode].offsetLeft, viewport.scrollWidth - viewport.clientWidth);
-        const mode = Math.abs(x - snapPoint('daily')) < Math.abs(x - snapPoint('ytd')) ? 'daily' : 'ytd';
-        const target = snapPoint(mode);
-        if (Math.abs(x - target) <= 2) {
-            repairTarget = null;
-            setActive(mode);
-        } else if (repairTarget !== target) {
-            // If the browser leaves the track between cards, finish settling once the finger lifts.
-            repairTarget = target;
-            viewport.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
-        } else {
-            viewport.scrollLeft = target;
-            setActive(mode);
+    function releaseWindow() {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+    }
+    function armSuppressClick() {
+        const stop = event => {
+            event.preventDefault();
+            event.stopPropagation();
+            document.removeEventListener('click', stop, true);
+        };
+        document.addEventListener('click', stop, true);
+        setTimeout(() => document.removeEventListener('click', stop, true), 450);
+    }
+    function flushMove() {
+        queued = false;
+        if (axis !== 'x') return;
+        x = rubber(origin + (latestX - startX));
+        apply();
+        const preview = clamp(Math.round(-x / stride()), 0, order.length - 1);
+        if (order[preview] !== activePerformanceView) paint(order[preview]);
+    }
+    function onMove(event) {
+        if (event.pointerId !== activePointer) return;
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        latestX = event.clientX;
+        if (!axis) {
+            if (Math.hypot(dx, dy) < 8) return;
+            // Prefer vertical page scrolling unless the gesture is clearly horizontal.
+            axis = Math.abs(dx) > Math.abs(dy) * 1.25 ? 'x' : 'y';
+            if (axis !== 'x') return;
+            dragging = true;
+            viewport.classList.add('is-dragging');
+            cancelAnimation();
+            origin = x;
+            for (const pane of Object.values(panes)) {
+                pane.inert = false;
+                pane.removeAttribute('aria-hidden');
+            }
+            armSuppressClick();
         }
+        if (axis !== 'x') return;
+        event.preventDefault();
+        samples.push({ x: event.clientX, t: event.timeStamp });
+        const cutoff = event.timeStamp - 100;
+        while (samples.length > 2 && samples[0].t < cutoff) samples.shift();
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(flushMove);
+    }
+    function onUp(event) {
+        if (event.pointerId !== activePointer) return;
+        const wasX = axis === 'x';
+        const dx = event.clientX - startX;
+        if (wasX) flushMove();
+        activePointer = null;
+        axis = null;
+        dragging = false;
+        viewport.classList.remove('is-dragging');
+        releaseWindow();
+        if (!wasX) {
+            if (interrupted) goTo(index, !reducedMotion.matches);
+            return;
+        }
+        let velocity = 0;
+        if (samples.length >= 2) {
+            const first = samples[0];
+            const last = samples[samples.length - 1];
+            const dt = last.t - first.t;
+            if (dt > 0) velocity = clamp((last.x - first.x) / dt, -3.2, 3.2);
+        }
+        const span = stride();
+        let next;
+        if (Math.abs(velocity) >= 0.55 && Math.abs(dx) >= 12) next = dragIndex + (velocity < 0 ? 1 : -1);
+        else next = Math.round(-(x + velocity * 200) / span);
+        next = clamp(next, dragIndex - 1, dragIndex + 1);
+        goTo(next, true, velocity);
+    }
+    function onDown(event) {
+        if (event.button !== 0 || activePointer !== null) return;
+        if (!(event.target instanceof Element)) return;
+        if (event.target.closest('a, button, input, textarea, select, label')) return;
+        activePointer = event.pointerId;
+        dragIndex = index;
+        interrupted = animating;
+        if (animating) cancelAnimation();
+        origin = x;
+        startX = latestX = event.clientX;
+        startY = event.clientY;
+        axis = null;
+        samples.length = 0;
+        samples.push({ x: startX, t: event.timeStamp });
+        window.addEventListener('pointermove', onMove, { passive: false });
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
     }
 
-    function syncLayout() {
-        lastWidth = viewport.clientWidth;
-        navigate(activePerformanceView);
-    }
-
-    function scheduleSettle() {
-        if (!phone.matches) return;
-        clearTimeout(settleTimer);
-        settleTimer = setTimeout(pickSettledCard, 160);
-    }
-    viewport.addEventListener('scroll', scheduleSettle, { passive: true });
-    viewport.addEventListener('touchstart', () => { touching = true; repairTarget = null; }, { passive: true });
-    const lift = () => { touching = false; scheduleSettle(); };
-    viewport.addEventListener('touchend', lift, { passive: true });
-    viewport.addEventListener('touchcancel', lift, { passive: true });
-    viewport.addEventListener('scrollend', pickSettledCard);
-    phone.addEventListener('change', syncLayout);
-    window.addEventListener('resize', () => {
-        if (viewport.clientWidth !== lastWidth) syncLayout();
+    viewport.addEventListener('pointerdown', onDown);
+    viewport.addEventListener('wheel', event => {
+        if (dragging) return;
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? Math.max(width, 1) : 1;
+        let dx = event.deltaX * scale;
+        let dy = event.deltaY * scale;
+        if (event.shiftKey && Math.abs(dx) < Math.abs(dy)) {
+            dx = dy;
+            dy = 0;
+        }
+        if (Math.abs(dx) <= Math.abs(dy)) {
+            wheelAccum = 0;
+            return;
+        }
+        event.preventDefault();
+        wheelAccum += dx;
+        clearTimeout(wheelTimer);
+        wheelTimer = setTimeout(() => {
+            wheelAccum = 0;
+            wheelUsed = false;
+        }, 200);
+        if (wheelUsed || Math.abs(wheelAccum) < 24) return;
+        wheelUsed = true;
+        goTo(index + (wheelAccum > 0 ? 1 : -1), true);
+    }, { capture: true, passive: false });
+    viewport.parentElement?.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (target !== viewport && !nav.contains(target)) return;
+        event.preventDefault();
+        const next = index + (event.key === 'ArrowRight' ? 1 : -1);
+        if (event.repeat && (next < 0 || next >= order.length)) return;
+        const fromButton = nav.contains(target);
+        goTo(next, true);
+        if (fromButton) nav.querySelector(`button[data-performance-view="${order[index]}"]`)?.focus();
     });
-    if (typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver(fitCard);
-        for (const pane of Object.values(panes)) observer.observe(pane);
-    }
-
     nav.addEventListener('click', event => {
         const button = event.target.closest('button[data-performance-view]');
         if (button) navigate(button.dataset.performanceView, true);
@@ -457,14 +694,28 @@ function initPerformanceViews() {
     const followLink = () => {
         if (location.hash === '#daily-performance') navigate('daily');
         else if (location.hash === '#race' || location.hash === '#standings' || location.hash.startsWith('#manager/')) navigate('ytd');
+        if (window.scrollX) window.scrollTo(0, window.scrollY);
     };
     window.addEventListener('hashchange', followLink);
     document.getElementById('dailyPerformanceLink')?.addEventListener('click', () => navigate('daily'));
-    document.getElementById('dailyRaceRankings').addEventListener('toggle', event => {
+    document.getElementById('dailyRaceRankings')?.addEventListener('toggle', event => {
         if (activePerformanceView === 'daily' && event.target.matches('details[open]')) loadIntradayChart(event.target);
     }, true);
-    syncLayout();
+    window.addEventListener('resize', () => {
+        if (viewport.clientWidth !== lastWidth) relayout();
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(() => {
+            if (dragging || animating) return;
+            const height = heightFor(x);
+            if (height > 0) viewport.style.height = `${height}px`;
+        });
+        for (const pane of Object.values(panes)) observer.observe(pane);
+    }
+    for (const pane of Object.values(panes)) pane.hidden = false;
+    relayout();
     followLink();
+    ready = true;
 }
 
 async function loadIntradayChart(detail) {

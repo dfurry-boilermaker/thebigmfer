@@ -278,6 +278,21 @@ body { font-family: var(--field-sans); }
 .performance-switch button[aria-pressed="true"] { border-color: var(--field-rule); background: var(--bg-tertiary); color: var(--text-primary); }
 .performance-swipe-hint, .performance-active-label { display: none; color: var(--text-secondary); font: 500 .67rem var(--field-mono); }
 .performance-views [hidden] { display: none; }
+/* Clip the off-screen card without becoming a scroll container, which is what was
+   stealing vertical page scrolls. pan-y leaves vertical movement to the page. */
+.performance-viewport {
+    width: 100%;
+    min-width: 0;
+    overflow: clip;
+    outline: none;
+    touch-action: pan-y pinch-zoom;
+}
+.performance-viewport:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+.performance-viewport.is-dragging,
+.performance-viewport.is-dragging * { user-select: none; cursor: grabbing; }
+.performance-viewport * { touch-action: pan-y pinch-zoom; }
+.performance-track { display: flex; align-items: flex-start; gap: 0; width: 100%; }
+.performance-pane { flex: 0 0 100%; min-width: 0; }
 .performance-pane-heading { padding: 11px 13px 4px; }
 .performance-ytd-heading { display: none; }
 .performance-pane-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 1.45em; color: var(--text-primary); font: 650 .69rem/1.45 var(--field-mono); }
@@ -294,8 +309,8 @@ body { font-family: var(--field-sans); }
     .performance-switch button,
     .performance-switch button[aria-pressed="true"] {
         position: relative;
-        width: 36px;
-        min-height: 36px;
+        width: 44px;
+        min-height: 44px;
         padding: 0;
         border: 0;
         background: transparent;
@@ -303,33 +318,23 @@ body { font-family: var(--field-sans); }
     .performance-switch button::before {
         content: "";
         display: block;
-        width: 7px;
-        height: 7px;
+        width: 8px;
+        height: 8px;
         margin: auto;
         border-radius: 50%;
-        background: var(--text-tertiary);
+        background: var(--text-secondary);
+        opacity: .45;
+        transition: width .22s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, background-color .22s ease;
     }
-    .performance-switch button[aria-pressed="true"]::before { width: 16px; border-radius: 9px; background: var(--text-primary); }
+    .performance-switch button[aria-pressed="true"]::before { width: 18px; border-radius: 9px; background: var(--text-primary); opacity: 1; }
     .performance-mode-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .performance-active-label, .performance-swipe-hint { display: inline; }
     .performance-active-label { color: var(--text-primary); font-weight: 700; text-transform: uppercase; letter-spacing: .07em; }
     .performance-swipe-hint { text-align: end; }
-    .performance-viewport {
-        overflow-x: auto;
-        overflow-y: hidden;
-        overscroll-behavior-x: contain;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-    }
-    .performance-viewport::-webkit-scrollbar { display: none; }
-    .performance-track { display: flex; position: relative; align-items: flex-start; gap: 10px; }
+    .performance-track { gap: 10px; }
     .performance-track:not(:has(details[open])) { align-items: stretch; }
     .performance-ytd-heading { display: block; }
     .performance-pane {
-        min-width: 0;
-        flex: 0 0 100%;
-        scroll-snap-align: start;
-        scroll-snap-stop: always;
         background: var(--bg-secondary);
         border: 1px solid var(--border-color);
     }

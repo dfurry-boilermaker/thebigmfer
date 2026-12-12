@@ -70,7 +70,7 @@
                             </div>
                             <span class="performance-swipe-hint" aria-hidden="true">Swipe to switch</span>
                         </div>
-                        <div id="performanceViewport" class="performance-viewport">
+                        <div id="performanceViewport" class="performance-viewport" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Performance">
                             <div class="performance-track">
                                 <div id="ytdPerformance" class="performance-pane">
                                     <div class="performance-pane-heading performance-ytd-heading">
@@ -84,7 +84,7 @@
                                     <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
                                     <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
                                 </div>
-                                <div id="daily-performance" class="performance-pane" hidden>
+                                <div id="daily-performance" class="performance-pane" aria-hidden="true" inert>
                                     <div class="performance-pane-heading">
                                         <div class="performance-pane-meta" role="status"><span id="dailyStatus">Loading daily quotes…</span><span id="dailyQuoteTime"></span></div>
                                         <p>Tap a pick for its chart and thesis</p>
