@@ -316,6 +316,7 @@ const easternTime = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_Yo
 
 function renderDailyPerformance(data) {
     const status = document.getElementById('dailyStatus');
+    const time = document.getElementById('dailyQuoteTime');
     const chart = document.getElementById('dailyRaceRankings');
     if (!status || !chart) return;
     const picks = Array.isArray(data) ? data.filter(pick => pick && pick.symbol) : [];
@@ -325,10 +326,12 @@ function renderDailyPerformance(data) {
     const latest = stamped.length ? Math.max(...stamped.map(pick => pick.dailySession.asOf)) : null;
     const sessionDate = latest === null ? null : easternSessionDate(latest);
     if (latest === null) {
-        status.textContent = 'Daily quotes aren’t available yet.';
+        status.textContent = 'No session quotes yet';
+        time.textContent = '';
     } else {
         const date = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric' }).format(latest);
-        status.textContent = `${sessionDate === easternSessionDate(Date.now()) ? 'Today' : 'Latest session'} · ${date} · Latest quote ${easternTime.format(latest)} ET`;
+        status.textContent = date;
+        time.textContent = `As of ${easternTime.format(latest)} ET`;
     }
     const ranked = picks.map(pick => ({
         ...pick, manager: pick.name, thesis: pick.analysis,
@@ -340,7 +343,6 @@ function renderDailyPerformance(data) {
     });
     dailyDetails = new Map(ranked.map(pick => [pick.symbol, { ...pick, sessionDate }]));
     renderRankedPicks(chart, ranked, pick => pick.move, {
-        caption: 'Daily return · Tap a pick for its chart and thesis',
         empty: '',
         history: () => '<div class="daily-pick-history" aria-live="polite"></div>'
     });
@@ -360,6 +362,8 @@ function initPerformanceViews() {
     const phone = matchMedia('(max-width: 760px)');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     let settleTimer;
+    let touching = false;
+    let repairTarget = null;
     let lastWidth = 0;
 
     function fitCard() {
@@ -392,6 +396,7 @@ function initPerformanceViews() {
     function navigate(mode, animate = false) {
         if (!Object.hasOwn(panes, mode)) return;
         clearTimeout(settleTimer);
+        repairTarget = null;
         if (!phone.matches || !animate || reducedMotion.matches) {
             setActive(mode);
             if (phone.matches) viewport.scrollLeft = panes[mode].offsetLeft;
@@ -402,10 +407,22 @@ function initPerformanceViews() {
 
     function pickSettledCard() {
         clearTimeout(settleTimer);
-        if (!phone.matches) return;
+        if (!phone.matches || touching) return;
         const x = viewport.scrollLeft;
-        const mode = Math.abs(x - panes.daily.offsetLeft) < Math.abs(x - panes.ytd.offsetLeft) ? 'daily' : 'ytd';
-        if (Math.abs(x - panes[mode].offsetLeft) <= 2) setActive(mode);
+        const snapPoint = mode => Math.min(panes[mode].offsetLeft, viewport.scrollWidth - viewport.clientWidth);
+        const mode = Math.abs(x - snapPoint('daily')) < Math.abs(x - snapPoint('ytd')) ? 'daily' : 'ytd';
+        const target = snapPoint(mode);
+        if (Math.abs(x - target) <= 2) {
+            repairTarget = null;
+            setActive(mode);
+        } else if (repairTarget !== target) {
+            // If the browser leaves the track between cards, finish settling once the finger lifts.
+            repairTarget = target;
+            viewport.scrollTo({ left: target, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+        } else {
+            viewport.scrollLeft = target;
+            setActive(mode);
+        }
     }
 
     function syncLayout() {
@@ -413,11 +430,16 @@ function initPerformanceViews() {
         navigate(activePerformanceView);
     }
 
-    viewport.addEventListener('scroll', () => {
+    function scheduleSettle() {
         if (!phone.matches) return;
         clearTimeout(settleTimer);
-        settleTimer = setTimeout(pickSettledCard, 110);
-    }, { passive: true });
+        settleTimer = setTimeout(pickSettledCard, 160);
+    }
+    viewport.addEventListener('scroll', scheduleSettle, { passive: true });
+    viewport.addEventListener('touchstart', () => { touching = true; repairTarget = null; }, { passive: true });
+    const lift = () => { touching = false; scheduleSettle(); };
+    viewport.addEventListener('touchend', lift, { passive: true });
+    viewport.addEventListener('touchcancel', lift, { passive: true });
     viewport.addEventListener('scrollend', pickSettledCard);
     phone.addEventListener('change', syncLayout);
     window.addEventListener('resize', () => {
@@ -1294,7 +1316,6 @@ function renderChart(chartData, currentData) {
     performanceDates = indexToDateLabel;
     const leader = performancePicks.find(series => series.data.length);
     renderRankedPicks(mobileRankings, performancePicks, lastReturn, {
-        caption: 'YTD return · Tap a pick for its chart and thesis',
         empty: 'Waiting for price history.',
         history: series => mobilePickHistory(series, indexToDateLabel)
     });
@@ -1400,7 +1421,7 @@ function mobilePickHistory(series, labels) {
     </div>`;
 }
 
-function renderRankedPicks(element, ranked, getReturn, { caption, empty, history }) {
+function renderRankedPicks(element, ranked, getReturn, { empty, history }) {
     const openPick = element.querySelector('details[open]')?.dataset.symbol;
     if (!ranked.length) {
         element.textContent = empty;
@@ -1409,9 +1430,9 @@ function renderRankedPicks(element, ranked, getReturn, { caption, empty, history
 
     const values = ranked.map(getReturn);
     const available = values.filter(Number.isFinite);
-    const low = Math.min(-1, ...available), high = Math.max(1, ...available);
-    const position = value => (value - low) / (high - low) * 100;
-    const zero = position(0);
+    const bound = Math.max(1, ...available.map(Math.abs));
+    const position = value => 50 + value / bound * 50;
+    const zero = 50;
     const group = element.id + "-history";
     const rows = ranked.map((series, index) => {
         const value = values[index], end = value === null ? zero : position(value), ticker = escapeHtml(series.symbol);
@@ -1428,8 +1449,7 @@ function renderRankedPicks(element, ranked, getReturn, { caption, empty, history
             ${renderPickThesis(series.thesis)}
         </details></li>`;
     }).join('');
-    element.innerHTML = `<p class="mobile-race-caption">${caption}</p>
-        <ol role="list" style="--bar-zero:${zero}%">${rows}</ol>`;
+    element.innerHTML = `<ol role="list" style="--bar-zero:${zero}%">${rows}</ol>`;
 }
 
 function renderPickThesis(thesis) {

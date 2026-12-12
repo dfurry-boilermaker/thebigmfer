@@ -73,6 +73,10 @@
                         <div id="performanceViewport" class="performance-viewport">
                             <div class="performance-track">
                                 <div id="ytdPerformance" class="performance-pane">
+                                    <div class="performance-pane-heading performance-ytd-heading">
+                                        <div class="performance-pane-meta"><span>Year to date</span><span>Season <span data-year></span></span></div>
+                                        <p>Tap a pick for its chart and thesis</p>
+                                    </div>
                                     <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
                                     <div class="race-numbers" id="raceLead" aria-live="polite"></div>
                                     <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
@@ -81,7 +85,10 @@
                                     <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
                                 </div>
                                 <div id="daily-performance" class="performance-pane" hidden>
-                                    <p id="dailyStatus" class="performance-session" role="status">Loading daily quotes…</p>
+                                    <div class="performance-pane-heading">
+                                        <div class="performance-pane-meta" role="status"><span id="dailyStatus">Loading daily quotes…</span><span id="dailyQuoteTime"></span></div>
+                                        <p>Tap a pick for its chart and thesis</p>
+                                    </div>
                                     <div id="dailyRaceRankings" class="mobile-race-rankings daily-race-rankings" aria-label="Regular-session price changes by pick"></div>
                                 </div>
                             </div>
