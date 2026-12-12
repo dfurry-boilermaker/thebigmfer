@@ -415,11 +415,25 @@ async function buildDividendSummary() {
     }));
 }
 
+// Regular-session price change only. No after-hours quote or YTD baseline fallback.
+function getDailySession(quote) {
+    const price = quote?.regularMarketPrice;
+    const previous = quote?.regularMarketPreviousClose;
+    const time = quote?.regularMarketTime;
+    const asOf = typeof time === 'number'
+        ? (time < 1e12 ? time * 1000 : time)
+        : time instanceof Date ? time.getTime() : typeof time === 'string' ? Date.parse(time) : NaN;
+    if (!Number.isFinite(price) || price <= 0 || !Number.isFinite(previous) || previous <= 0 ||
+        !Number.isFinite(asOf) || asOf <= 0 || asOf > Date.now() + 300000) return null;
+    return { returnPct: ((price - previous) / previous) * 100, asOf };
+}
+
 // Compute the full leaderboard entry for one manager from a live quote.
 // Shared by api/stocks/current.js, server.js, and the cache-refresh cron so the
 // three paths can never drift apart.
 async function computeManagerResult(manager, quote, baselinePrice) {
     const symbol = manager.stockSymbol;
+    const dailySession = getDailySession(quote);
 
     if (!quote || !baselinePrice) {
         return {
@@ -428,6 +442,7 @@ async function computeManagerResult(manager, quote, baselinePrice) {
             currentPrice: 0,
             changePercent: null,
             change1d: null,
+            dailySession,
             change1w: null,
             change1m: null,
             change3m: null,
@@ -494,6 +509,7 @@ async function computeManagerResult(manager, quote, baselinePrice) {
         currentPrice: currentPrice,
         changePercent: ytdChange,
         change1d: change1d,
+        dailySession,
         change1w: change1w,
         change1m: change1m,
         change3m: change3m,

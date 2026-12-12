@@ -33,7 +33,7 @@ module.exports = async (req, res) => {
     const useCache = !forceRefresh && await shouldUseCache();
     if (useCache) {
         const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT);
-        if (cachedData) {
+        if (Array.isArray(cachedData) && cachedData.some(row => Object.hasOwn(row, 'dailySession'))) {
             return res.status(200).json(cachedData);
         }
     }
@@ -130,8 +130,8 @@ module.exports = async (req, res) => {
             computeManagerResult(manager, quoteMap[manager.stockSymbol], baselinePrices[index])
         ));
 
-        // Filter out entries without valid data
-        const validResults = results.filter(r => r.changePercent !== null);
+        // A pick can have a session move before its season baseline is available.
+        const validResults = results.filter(r => r.changePercent !== null || r.dailySession !== null);
         
         // If we have no valid results, try cache or return error
         if (validResults.length === 0) {

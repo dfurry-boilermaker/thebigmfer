@@ -157,7 +157,7 @@ async function fetchLeaderboardData() {
     const data = await response.json();
     
     // Validate that we have actual data, not just null values
-    if (!data || !Array.isArray(data) || data.length === 0 || !data.some(item => item.changePercent !== null && item.currentPrice > 0)) {
+    if (!data || !Array.isArray(data) || data.length === 0 || !data.some(item => (item.changePercent !== null && item.currentPrice > 0) || Number.isFinite(item.dailySession?.returnPct))) {
         throw new Error('No valid stock data available');
     }
     console.log('Leaderboard data received:', data.length, 'items');
@@ -298,7 +298,60 @@ function renderSeasonSummary(data) {
 
 function renderCompetitionSummary(data) {
     renderReturnSpread(data);
+    renderDailyPerformance(data);
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
+}
+
+// Group by the exchange's date, not the viewer's timezone or the time we fetched the cache.
+function renderDailyPerformance(data) {
+    const status = document.getElementById('dailyStatus');
+    const chart = document.getElementById('dailyChart');
+    if (!status || !chart) return;
+    const picks = Array.isArray(data) ? data.filter(pick => pick && pick.symbol) : [];
+    const valid = ({ dailySession }) => Number.isFinite(dailySession?.returnPct) && Number.isFinite(dailySession?.asOf)
+        && dailySession.asOf > 0 && dailySession.asOf <= Date.now() + 300000;
+    const stamped = picks.filter(valid);
+    if (!stamped.length) {
+        status.textContent = 'Daily quotes aren’t available yet.';
+        chart.replaceChildren();
+        return;
+    }
+
+    const latest = Math.max(...stamped.map(pick => pick.dailySession.asOf));
+    const eastern = { timeZone: 'America/New_York' };
+    const sessionKey = new Intl.DateTimeFormat('en-US', { ...eastern, year: 'numeric', month: 'numeric', day: 'numeric' });
+    const sessionDate = sessionKey.format(latest);
+    const date = new Intl.DateTimeFormat('en-US', { ...eastern, weekday: 'short', month: 'short', day: 'numeric' }).format(latest);
+    const time = new Intl.DateTimeFormat('en-US', { ...eastern, hour: 'numeric', minute: '2-digit' }).format(latest);
+    const isToday = sessionDate === sessionKey.format(Date.now());
+    status.textContent = `${isToday ? 'Today' : 'Latest session'} · ${date} · Latest quote ${time} ET`;
+
+    const rows = picks.map(pick => ({
+        ...pick,
+        move: valid(pick) && sessionKey.format(pick.dailySession.asOf) === sessionDate ? pick.dailySession.returnPct : null
+    })).sort((a, b) => {
+        if (a.move === null) return b.move === null ? a.symbol.localeCompare(b.symbol) : 1;
+        if (b.move === null) return -1;
+        return b.move - a.move || a.symbol.localeCompare(b.symbol);
+    });
+    const scale = Math.max(0.01, ...rows.map(pick => Math.abs(pick.move ?? 0)));
+    const tick = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(scale);
+    const items = rows.map(({ name, symbol, move }) => {
+        const width = 50 * Math.abs(move ?? 0) / scale;
+        const left = move < 0 ? 50 - width : 50;
+        const tone = move === null || move === 0 ? 'flat' : move < 0 ? 'loss' : 'gain';
+        const shown = move === null ? '<abbr title="No quote for this session">N/A</abbr>'
+            : Math.abs(move) < 0.005 ? '0.00%' : formatSignedPercentValue(move, 2);
+        return `<li class="daily-row">
+            <span class="daily-pick"><strong>${escapeHtml(symbol)}</strong>${name ? `<span>${escapeHtml(name)}</span>` : ''}</span>
+            <span class="daily-track" aria-hidden="true"><i class="${tone}" style="--daily-left:${left}%;--daily-width:${width}%"></i></span>
+            <span class="daily-value ${tone}">${shown}</span>
+        </li>`;
+    }).join('');
+
+    chart.innerHTML = `<div class="daily-row daily-scale" aria-hidden="true">
+        <span>Pick</span><span class="daily-ticks"><span>−${tick}%</span><span>0%</span><span>+${tick}%</span></span><span>Day</span>
+    </div><ol role="list" class="daily-list" aria-label="Regular-session price changes, highest to lowest">${items}</ol>`;
 }
 
 function getChangeSign(value) {
