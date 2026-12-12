@@ -157,7 +157,7 @@ async function fetchLeaderboardData() {
     const data = await response.json();
     
     // Validate that we have actual data, not just null values
-    if (!data || !Array.isArray(data) || data.length === 0 || !data.some(item => item.changePercent !== null && item.currentPrice > 0)) {
+    if (!data || !Array.isArray(data) || data.length === 0 || !data.some(item => (item.changePercent !== null && item.currentPrice > 0) || Number.isFinite(item.dailySession?.returnPct))) {
         throw new Error('No valid stock data available');
     }
     console.log('Leaderboard data received:', data.length, 'items');
@@ -298,7 +298,60 @@ function renderSeasonSummary(data) {
 
 function renderCompetitionSummary(data) {
     renderReturnSpread(data);
+    renderDailyPerformance(data);
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
+}
+
+// Group by the exchange's date, not the viewer's timezone or the time we fetched the cache.
+function renderDailyPerformance(data) {
+    const status = document.getElementById('dailyStatus');
+    const chart = document.getElementById('dailyChart');
+    if (!status || !chart) return;
+    const picks = Array.isArray(data) ? data.filter(pick => pick && pick.symbol) : [];
+    const valid = ({ dailySession }) => Number.isFinite(dailySession?.returnPct) && Number.isFinite(dailySession?.asOf)
+        && dailySession.asOf > 0 && dailySession.asOf <= Date.now() + 300000;
+    const stamped = picks.filter(valid);
+    if (!stamped.length) {
+        status.textContent = 'Daily quotes aren’t available yet.';
+        chart.replaceChildren();
+        return;
+    }
+
+    const latest = Math.max(...stamped.map(pick => pick.dailySession.asOf));
+    const eastern = { timeZone: 'America/New_York' };
+    const sessionKey = new Intl.DateTimeFormat('en-US', { ...eastern, year: 'numeric', month: 'numeric', day: 'numeric' });
+    const sessionDate = sessionKey.format(latest);
+    const date = new Intl.DateTimeFormat('en-US', { ...eastern, weekday: 'short', month: 'short', day: 'numeric' }).format(latest);
+    const time = new Intl.DateTimeFormat('en-US', { ...eastern, hour: 'numeric', minute: '2-digit' }).format(latest);
+    const isToday = sessionDate === sessionKey.format(Date.now());
+    status.textContent = `${isToday ? 'Today' : 'Latest session'} · ${date} · Latest quote ${time} ET`;
+
+    const rows = picks.map(pick => ({
+        ...pick,
+        move: valid(pick) && sessionKey.format(pick.dailySession.asOf) === sessionDate ? pick.dailySession.returnPct : null
+    })).sort((a, b) => {
+        if (a.move === null) return b.move === null ? a.symbol.localeCompare(b.symbol) : 1;
+        if (b.move === null) return -1;
+        return b.move - a.move || a.symbol.localeCompare(b.symbol);
+    });
+    const scale = Math.max(0.01, ...rows.map(pick => Math.abs(pick.move ?? 0)));
+    const tick = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(scale);
+    const items = rows.map(({ name, symbol, move }) => {
+        const width = 50 * Math.abs(move ?? 0) / scale;
+        const left = move < 0 ? 50 - width : 50;
+        const tone = move === null || move === 0 ? 'flat' : move < 0 ? 'loss' : 'gain';
+        const shown = move === null ? '<abbr title="No quote for this session">N/A</abbr>'
+            : Math.abs(move) < 0.005 ? '0.00%' : formatSignedPercentValue(move, 2);
+        return `<li class="daily-row">
+            <span class="daily-pick"><strong>${escapeHtml(symbol)}</strong>${name ? `<span>${escapeHtml(name)}</span>` : ''}</span>
+            <span class="daily-track" aria-hidden="true"><i class="${tone}" style="--daily-left:${left}%;--daily-width:${width}%"></i></span>
+            <span class="daily-value ${tone}">${shown}</span>
+        </li>`;
+    }).join('');
+
+    chart.innerHTML = `<div class="daily-row daily-scale" aria-hidden="true">
+        <span>Pick</span><span class="daily-ticks"><span>−${tick}%</span><span>0%</span><span>+${tick}%</span></span><span>Day</span>
+    </div><ol role="list" class="daily-list" aria-label="Regular-session price changes, highest to lowest">${items}</ol>`;
 }
 
 function getChangeSign(value) {
@@ -1292,8 +1345,6 @@ function renderReturnSpread(data) {
 
     const first = picks[0], last = picks[picks.length - 1];
     const fullLabel = pick => escapeHtml(pick.name ? `${pick.name} (${pick.symbol})` : pick.symbol);
-    // Keep the wheel legible when next season's larger roster fills it up.
-    const showNamesOnWheel = picks.length <= 18;
     const { zero, radius } = returnSpreadGeometry(picks);
     const step = 2 * Math.PI / picks.length;
     const gap = Math.min(0.035, step * 0.16);
@@ -1307,7 +1358,7 @@ function renderReturnSpread(data) {
         const end = start + step - gap, mid = (start + end) / 2;
         const large = end - start > Math.PI ? 1 : 0;
         const inner = Math.min(zero, radius(value)), outer = Math.max(zero, radius(value));
-        const tip = `<title>${fullLabel(pick)}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
+        const tip = `<title>${ticker}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
         if (value !== 0) {
             segments.push(`<path class="${colors(value)}" d="M ${point(outer, start)} A ${fmt(outer)} ${fmt(outer)} 0 ${large} 1 ${point(outer, end)} L ${point(inner, end)} A ${fmt(inner)} ${fmt(inner)} 0 ${large} 0 ${point(inner, start)} Z">${tip}</path>`);
         } else {
@@ -1316,16 +1367,12 @@ function renderReturnSpread(data) {
         const labelRadius = picks.length > 18 && index % 2 ? 255 : 231;
         guides.push(`<path class="return-wheel-guide" d="M ${point(outer + 4, mid)} L ${point(labelRadius - 13, mid)}"/>`);
         const [x, y] = point(labelRadius, mid).split(' ');
-        const name = Array.from(pick.name || '');
-        const shortName = escapeHtml(name.length > 11 ? name.slice(0, 10).join('') + '…' : name.join(''));
-        const labelY = showNamesOnWheel && Math.sin(mid) < -0.6 ? Number(y) - 8 : y;
-        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${labelY}">${ticker}${showNamesOnWheel && shortName
-            ? `<tspan class="return-wheel-manager" x="${x}" dy="18">${shortName}</tspan>` : ''}</text>`);
+        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}</text>`);
     });
 
     const board = picks.map(pick => `<tr><th scope="row">${fullLabel(pick)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
     const spread = picks.length > 1
-        ? `${fullLabel(first)} and ${fullLabel(last)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
+        ? `${escapeHtml(first.symbol)} and ${escapeHtml(last.symbol)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
         : 'Only one pick has a YTD return so far.';
 
     container.innerHTML = `

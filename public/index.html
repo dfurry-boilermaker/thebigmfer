@@ -25,6 +25,7 @@
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="#race">The race</a>
+                <a href="#daily-performance">Daily</a>
                 <a href="#insights">Insights</a>
                 <a href="#dividends-section">Dividends</a>
                 <a href="#draft" id="draftLink" hidden>2027 picks</a>
@@ -80,8 +81,19 @@
                 <ul class="week-brief-list" id="weekBriefItems" role="list"></ul>
             </section>
 
+            <section id="daily-performance" aria-labelledby="dailyTitle">
+                <div class="section-heading editorial-heading">
+                    <div><span class="section-code" aria-hidden="true">02 / Latest session</span><h2 id="dailyTitle">Daily performance</h2></div>
+                </div>
+                <div class="daily-panel">
+                    <p class="daily-date" id="dailyStatus" role="status">Loading daily quotes…</p>
+                    <p class="daily-caption">Regular-session price change vs. the previous close.</p>
+                    <div id="dailyChart"></div>
+                </div>
+            </section>
+
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">02 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
                         <h3 id="returnSpreadTitle">YTD return spread</h3>
@@ -97,12 +109,12 @@
             </section>
 
             <section id="dividends-section" class="dividends-section" aria-labelledby="dividendsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">04 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
                 <div id="dividends" class="dividends"><div class="loading">Loading dividend data…</div></div>
             </section>
             <section id="draft" aria-labelledby="draftTitle" hidden>
                 <div class="section-heading editorial-heading">
-                    <div><span class="section-code" aria-hidden="true">04 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
+                    <div><span class="section-code" aria-hidden="true">05 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
                     <span id="claimCount"></span>
                 </div>
                 <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>
