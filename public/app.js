@@ -1291,6 +1291,9 @@ function renderReturnSpread(data) {
     }
 
     const first = picks[0], last = picks[picks.length - 1];
+    const fullLabel = pick => escapeHtml(pick.name ? `${pick.name} (${pick.symbol})` : pick.symbol);
+    // Keep the wheel legible when next season's larger roster fills it up.
+    const showNamesOnWheel = picks.length <= 18;
     const { zero, radius } = returnSpreadGeometry(picks);
     const step = 2 * Math.PI / picks.length;
     const gap = Math.min(0.035, step * 0.16);
@@ -1304,7 +1307,7 @@ function renderReturnSpread(data) {
         const end = start + step - gap, mid = (start + end) / 2;
         const large = end - start > Math.PI ? 1 : 0;
         const inner = Math.min(zero, radius(value)), outer = Math.max(zero, radius(value));
-        const tip = `<title>${ticker}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
+        const tip = `<title>${fullLabel(pick)}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
         if (value !== 0) {
             segments.push(`<path class="${colors(value)}" d="M ${point(outer, start)} A ${fmt(outer)} ${fmt(outer)} 0 ${large} 1 ${point(outer, end)} L ${point(inner, end)} A ${fmt(inner)} ${fmt(inner)} 0 ${large} 0 ${point(inner, start)} Z">${tip}</path>`);
         } else {
@@ -1313,19 +1316,22 @@ function renderReturnSpread(data) {
         const labelRadius = picks.length > 18 && index % 2 ? 255 : 231;
         guides.push(`<path class="return-wheel-guide" d="M ${point(outer + 4, mid)} L ${point(labelRadius - 13, mid)}"/>`);
         const [x, y] = point(labelRadius, mid).split(' ');
-        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}</text>`);
+        const name = Array.from(pick.name || '');
+        const shortName = escapeHtml(name.length > 11 ? name.slice(0, 10).join('') + '…' : name.join(''));
+        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}${showNamesOnWheel && shortName
+            ? `<tspan class="return-wheel-manager" x="${x}" dy="18">${shortName}</tspan>` : ''}</text>`);
     });
 
-    const board = picks.map(pick => `<tr><th scope="row">${escapeHtml(pick.symbol)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
+    const board = picks.map(pick => `<tr><th scope="row">${fullLabel(pick)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
     const spread = picks.length > 1
-        ? `${escapeHtml(first.symbol)} and ${escapeHtml(last.symbol)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
+        ? `${fullLabel(first)} and ${fullLabel(last)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
         : 'Only one pick has a YTD return so far.';
 
     container.innerHTML = `
         <figure class="return-wheel">
             <svg viewBox="0 0 580 580" role="img" aria-labelledby="returnWheelTitle returnWheelDesc">
-                <title id="returnWheelTitle">YTD returns by ticker</title>
-                <desc id="returnWheelDesc">Growth extends outward and losses inward from the dashed zero line. Distance from zero is linear. Exact percentages are in the table.</desc>
+                <title id="returnWheelTitle">YTD returns by pick</title>
+                <desc id="returnWheelDesc">Growth extends outward and losses inward from the dashed zero line. Distance from zero is linear. The table lists each manager, ticker, and exact return.</desc>
                 ${segments.join('')}
                 <circle class="return-wheel-zero" cx="290" cy="290" r="${fmt(zero)}" fill="none"/>
                 ${guides.join('')}
@@ -1342,7 +1348,7 @@ function renderReturnSpread(data) {
             <div class="return-spread-table-wrap" tabindex="0" role="region" aria-label="Exact YTD returns">
                 <table class="return-spread-table">
                     <caption class="return-spread-sr">Exact YTD returns, highest to lowest</caption>
-                    <thead><tr><th scope="col">Ticker</th><th scope="col">YTD return</th></tr></thead>
+                    <thead><tr><th scope="col">Pick</th><th scope="col">YTD return</th></tr></thead>
                     <tbody>${board}</tbody>
                 </table>
             </div>
