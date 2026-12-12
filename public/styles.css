@@ -2738,7 +2738,7 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
 /* Phone performance: current returns first, individual history on demand. */
 .mobile-race-rankings { display: none; }
 @media (max-width: 760px) {
-    #race :is(.race-numbers, .chart-container, .race-scale, .performance-key) {
+    #race :is(.race-numbers, .chart-container, .race-scale, .performance-key, .performance-pick) {
         display: none;
     }
     #race .mobile-race-rankings { display: block; padding: 7px 13px 13px; }
@@ -2774,46 +2774,6 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     .mobile-race-track .loss { background: var(--color-negative); }
     .mobile-race-chevron { width: 5px; height: 5px; transform: rotate(45deg); border-right: 1px solid var(--text-secondary); border-bottom: 1px solid var(--text-secondary); }
     .mobile-race-rankings details[open] .mobile-race-chevron { transform: rotate(225deg); }
-    .mobile-race-history { color: var(--text-secondary); background: var(--bg-tertiary); padding: 8px 9px 4px; margin-bottom: 7px; border-radius: 6px; font-size: .72rem; }
-    .mobile-race-history .mini-return-plot {
-        --mini-trace: var(--color-positive);
-        --mini-grid: var(--text-tertiary);
-        margin-top: 6px;
-    }
-    .mobile-race-history .mini-return-plot svg { height: clamp(76px, 23vw, 112px); }
-    .leader-trend .mini-return-plot {
-        --mini-trace: currentColor;
-        --mini-grid: var(--hero-muted, #bacebc);
-    }
-    .mini-return-plot {
-        display: grid;
-        grid-template-columns: max-content minmax(0, 1fr);
-        gap: 5px;
-    }
-    .mini-return-axis {
-        display: grid;
-        position: relative;
-        align-items: start;
-        min-width: 4.8ch;
-        color: var(--mini-grid);
-        font: 600 .625rem/1 ui-monospace, 'SF Mono', Consolas, monospace;
-        font-variant-numeric: tabular-nums;
-    }
-    .mini-return-axis span {
-        grid-area: 1 / 1;
-        justify-self: end;
-        position: relative;
-        top: 10%;
-        transform: translateY(-50%);
-    }
-    .mini-return-axis span:last-child { top: 90%; }
-    .mini-return-plot svg { display: block; width: 100%; }
-    .mini-return-plot path { fill: none; vector-effect: non-scaling-stroke; }
-    .mini-return-guides { stroke: var(--mini-grid); stroke-opacity: .34; }
-    .mini-return-zero { stroke: var(--mini-grid); stroke-dasharray: 3 4; }
-    .mini-return-line { stroke: var(--mini-trace); stroke-width: 1.65; }
-    .mini-return-plot .mini-return-area { fill: var(--mini-trace); opacity: .09; }
-    .mini-return-end { fill: var(--mini-trace); }
 }
 
 /* Phone scoreboard: rank reads across then down, 30 picks in 15 rows. */
@@ -2894,3 +2854,45 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
         overflow: auto;
     }
 }
+
+/* Shared individual-pick charts, on phones and in desktop details. */
+.mobile-race-history { color: var(--text-secondary); background: var(--bg-tertiary); padding: 8px 9px 4px; margin-bottom: 7px; border-radius: 6px; font-size: .72rem; }
+.mobile-race-history .mini-return-plot {
+    --mini-trace: var(--color-positive);
+    --mini-grid: var(--text-tertiary);
+    margin-top: 6px;
+}
+.mobile-race-history .mini-return-plot svg { height: clamp(76px, 23vw, 130px); }
+.leader-trend .mini-return-plot {
+    --mini-trace: currentColor;
+    --mini-grid: var(--hero-muted, #bacebc);
+}
+.mini-return-plot {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 5px;
+}
+.mini-return-axis {
+    display: grid;
+    position: relative;
+    align-items: start;
+    min-width: 4.8ch;
+    color: var(--mini-grid);
+    font: 600 .625rem/1 ui-monospace, 'SF Mono', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+}
+.mini-return-axis span {
+    grid-area: 1 / 1;
+    justify-self: end;
+    position: relative;
+    top: 10%;
+    transform: translateY(-50%);
+}
+.mini-return-axis span:last-child { top: 90%; }
+.mini-return-plot svg { display: block; width: 100%; }
+.mini-return-plot path { fill: none; vector-effect: non-scaling-stroke; }
+.mini-return-guides { stroke: var(--mini-grid); stroke-opacity: .34; }
+.mini-return-zero { stroke: var(--mini-grid); stroke-dasharray: 3 4; }
+.mini-return-line { stroke: var(--mini-trace); stroke-width: 1.65; }
+.mini-return-plot .mini-return-area { fill: var(--mini-trace); opacity: .09; }
+.mini-return-end { fill: var(--mini-trace); }

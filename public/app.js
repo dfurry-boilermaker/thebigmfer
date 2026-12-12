@@ -1,16 +1,16 @@
 const API_BASE = '/api';
 
 // DOM Elements
-const leaderboard = document.getElementById('leaderboard');
 const indexes = document.getElementById('indexes');
 let performanceChart = null;
-let managerAnalyses = {}; // Cache for manager analyses
 function pickColor(index, theme) {
     const hue = Math.round((index * 137.508 + 205) % 360);
     return `hsl(${hue}, 67%, ${theme === 'dark' ? '68%' : '36%'})`;
 }
 
 let focusedPick = null;
+let performancePicks = [];
+let performanceDates = new Map();
 
 // Theme Management
 function initTheme() {
@@ -106,9 +106,8 @@ async function loadLeaderboard() {
         if (cachedData) {
             console.log('Using cached leaderboard data');
             // Extract analyses from cached data
-            managerAnalyses = extractAnalysesFromLeaderboardData(cachedData);
             window.lastLeaderboardData = cachedData;
-            renderLeaderboard(cachedData);
+            renderCompetitionSummary(cachedData);
             
             // Fetch fresh data in background (don't wait for it)
             fetchLeaderboardInBackground();
@@ -124,47 +123,17 @@ async function loadLeaderboard() {
         const cachedData = getCachedData(CACHE_KEYS.leaderboard, CACHE_KEYS.leaderboardTimestamp);
         if (cachedData) {
             console.log('Using expired cached data due to error');
-            managerAnalyses = extractAnalysesFromLeaderboardData(cachedData);
             window.lastLeaderboardData = cachedData;
-            renderLeaderboard(cachedData);
+            renderCompetitionSummary(cachedData);
             return;
         }
         
         const mobileLeader = document.getElementById('mobileLeader');
         if (!mobileLeader.dataset.loaded) mobileLeader.textContent = 'Standings are temporarily unavailable.';
-        leaderboard.innerHTML = `<div class="error-message">Failed to load data. Please try again later.</div>`;
     }
 }
 
 // Fetch manager analyses
-// Extract analyses from leaderboard data (analyses are now included in the API response)
-function extractAnalysesFromLeaderboardData(data) {
-    if (!data || !Array.isArray(data)) {
-        console.warn('extractAnalysesFromLeaderboardData: Invalid data', data);
-        return {};
-    }
-    
-    const analyses = {};
-    data.forEach(item => {
-        if (item && item.name) {
-            // Check if analysis exists and is not the placeholder text
-            if (item.analysis &&
-                typeof item.analysis === 'string' &&
-                item.analysis.trim() !== '' &&
-                !isPlaceholderAnalysis(item.analysis)) {
-                analyses[item.name] = {
-                    stockSymbol: item.symbol,
-                    analysis: item.analysis
-                };
-            }
-        }
-    });
-    
-    console.log('Extracted analyses from leaderboard data:', Object.keys(analyses).length, 'analyses');
-    console.log('Analyses extracted:', analyses);
-    return analyses;
-}
-
 async function fetchLeaderboardData() {
     const url = `${API_BASE}/stocks/current`;
     console.log('Fetching leaderboard from API:', url);
@@ -193,9 +162,6 @@ async function fetchLeaderboardData() {
     }
     console.log('Leaderboard data received:', data.length, 'items');
     
-    // Extract analyses from the API response (analyses are now included in the response)
-    managerAnalyses = extractAnalysesFromLeaderboardData(data);
-    console.log('Manager analyses extracted:', Object.keys(managerAnalyses).length, 'analyses');
     
     // Store data for theme switching
     window.lastLeaderboardData = data;
@@ -204,7 +170,7 @@ async function fetchLeaderboardData() {
     setCachedData(CACHE_KEYS.leaderboard, CACHE_KEYS.leaderboardTimestamp, data);
     
     // Render the data
-    renderLeaderboard(data);
+    renderCompetitionSummary(data);
 }
 
 async function fetchLeaderboardInBackground() {
@@ -217,9 +183,8 @@ async function fetchLeaderboardInBackground() {
             setCachedData(CACHE_KEYS.leaderboard, CACHE_KEYS.leaderboardTimestamp, data);
             
             // Update leaderboard display with fresh data
-            managerAnalyses = extractAnalysesFromLeaderboardData(data);
             window.lastLeaderboardData = data;
-            renderLeaderboard(data);
+            renderCompetitionSummary(data);
             
             console.log('Background refresh: leaderboard data updated');
         }
@@ -293,8 +258,7 @@ function leaderTrend(history, leader) {
 
 function renderSeasonSummary(data) {
     const snapshot = document.getElementById('seasonSnapshot');
-    const podium = document.getElementById('podium');
-    if (!snapshot || !podium) return;
+    if (!snapshot) return;
 
     const ranked = [...data]
         .filter(item => Number.isFinite(Number(item.changePercent)) && item.changePercent !== null)
@@ -330,252 +294,18 @@ function renderSeasonSummary(data) {
             <div><span>Beating SPY</span><strong>${aboveSpy === null ? '—' : aboveSpy + ' / ' + ranked.length}</strong></div>
         </div>`;
 
-    podium.innerHTML = ranked.slice(0, 3).map((item, index) => `
-        <article class="podium-card podium-card-${index + 1}">
-            <span class="podium-position">${index + 1}.</span>
-            <div class="podium-identity"><h3>${escapeHtml(item.name)}</h3><span class="podium-symbol">${escapeHtml(item.symbol)}</span></div>
-            <strong class="${item.changePercent >= 0 ? 'positive' : 'negative'}">${formatSignedPercentValue(item.changePercent)}</strong>
-        </article>`).join('');
 }
 
-function renderLeaderboard(data) {
+function renderCompetitionSummary(data) {
     renderReturnSpread(data);
-    if (!data || data.length === 0) {
-        console.warn('No data to render');
-        leaderboard.innerHTML = `
-            <div class="empty-state">
-                <p>No managers found.</p>
-            </div>
-        `;
-        return;
-    }
-    
-    console.log('Rendering leaderboard with', data.length, 'items');
-    console.log('Manager analyses available:', Object.keys(managerAnalyses).length);
-    renderSeasonSummary(data);
-
-    const validYtdValues = data
-        .filter(item => item.changePercent !== null && item.changePercent !== undefined)
-        .map(item => item.changePercent);
-    const fieldAverage = validYtdValues.length > 0
-        ? validYtdValues.reduce((a, b) => a + b, 0) / validYtdValues.length
-        : null;
-    const spyYtd = getBenchmarkYtd('SPY');
-    
-    leaderboard.innerHTML = data.map((item, index) => {
-        const rank = index + 1;
-        const rankClass = rank === 1 ? 'first' : rank === 2 ? 'second' : rank === 3 ? 'third' : '';
-        
-        const change1dClass = item.change1d !== null ? (item.change1d >= 0 ? 'positive' : 'negative') : '';
-        const change1wClass = item.change1w !== null && item.change1w !== undefined ? (item.change1w >= 0 ? 'positive' : 'negative') : '';
-        const change1mClass = item.change1m !== null ? (item.change1m >= 0 ? 'positive' : 'negative') : '';
-        const change3mClass = item.change3m !== null ? (item.change3m >= 0 ? 'positive' : 'negative') : '';
-        const changeYTDClass = item.changePercent !== null ? (item.changePercent >= 0 ? 'positive' : 'negative') : '';
-        const vsAvg = fieldAverage !== null && item.changePercent !== null ? item.changePercent - fieldAverage : null;
-        const vsAvgClass = vsAvg !== null ? (vsAvg >= 0 ? 'positive' : 'negative') : 'no-data';
-        const vsSpy = spyYtd !== null && item.changePercent !== null ? item.changePercent - spyYtd : null;
-        const vsSpyClass = vsSpy !== null ? (vsSpy >= 0 ? 'positive' : 'negative') : 'no-data';
-
-        // Get analysis for this manager
-        // First check if analysis is directly on the item (from API), otherwise check managerAnalyses
-        let rawAnalysis = null;
-        if (item.analysis && typeof item.analysis === 'string' && item.analysis.trim() !== '') {
-            rawAnalysis = item.analysis;
-        } else if (managerAnalyses[item.name]) {
-            rawAnalysis = managerAnalyses[item.name].analysis;
-        }
-
-        // Placeholder rows stay expandable but show a graceful note instead of scaffold text
-        const hasAnalysis = !!rawAnalysis;
-        const isPlaceholder = isPlaceholderAnalysis(rawAnalysis);
-        const analysisBody = isPlaceholder ? 'Analysis coming soon.' : rawAnalysis;
-
-        // Rank change vs one week ago (from chart history)
-        let rankDeltaHtml = '';
-        const previousRank = dramaContext && dramaContext.ranksWeekAgo
-            ? dramaContext.ranksWeekAgo[item.symbol]
-            : undefined;
-        if (previousRank !== undefined) {
-            const delta = previousRank - rank;
-            if (delta > 0) {
-                rankDeltaHtml = `<span class="rank-delta up" aria-label="Up ${delta} place${delta === 1 ? '' : 's'} since last week">&#9650;${delta}</span>`;
-            } else if (delta < 0) {
-                rankDeltaHtml = `<span class="rank-delta down" aria-label="Down ${-delta} place${delta === -1 ? '' : 's'} since last week">&#9660;${-delta}</span>`;
-            }
-        }
-
-        // Leader shows days in lead; everyone else shows the gap to the rank above
-        let raceNoteHtml = '';
-        if (index === 0) {
-            const leadDays = dramaContext && dramaContext.daysInLead
-                ? dramaContext.daysInLead[item.symbol]
-                : null;
-            if (leadDays) {
-                raceNoteHtml = `<span class="race-note lead">${leadDays} day${leadDays === 1 ? '' : 's'} in lead</span>`;
-            }
-        } else if (item.changePercent !== null && data[index - 1].changePercent !== null) {
-            const gap = data[index - 1].changePercent - item.changePercent;
-            raceNoteHtml = `<span class="race-note">${gap.toFixed(1)} behind #${rank - 1}</span>`;
-        }
-
-        const itemId = `leaderboard-item-${index}`;
-        const analysisId = `analysis-${index}`;
-        const interactiveAttrs = hasAnalysis
-            ? `data-analysis-id="${analysisId}" role="button" tabindex="0" aria-expanded="false" aria-controls="${analysisId}"`
-            : '';
-
-        return `
-            <div class="leaderboard-item ${rankClass} ${hasAnalysis ? 'clickable' : ''}" id="${itemId}" data-manager-name="${escapeHtml(item.name)}" data-symbol="${escapeHtml(item.symbol)}" ${interactiveAttrs}>
-                <div class="rank">${rank}</div>
-                <div class="manager-info">
-                    <span class="manager-name">${escapeHtml(item.name)}</span>
-                    <span class="stock-symbol">${escapeHtml(item.symbol)}</span>
-                    <span class="current-price">$${formatPrice(item.currentPrice)}</span>
-                    ${rankDeltaHtml}
-                    ${raceNoteHtml}
-                    <div class="time-periods mobile-only">
-                        <span class="time-period">
-                            <span class="period-label">1d</span>
-                            <span class="period-value ${item.change1d === null ? 'no-data' : change1dClass}">${item.change1d !== null ? getChangeSign(item.change1d) + formatPercent(item.change1d) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">1w</span>
-                            <span class="period-value ${item.change1w === null || item.change1w === undefined ? 'no-data' : change1wClass}">${item.change1w !== null && item.change1w !== undefined ? getChangeSign(item.change1w) + formatPercent(item.change1w) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">1m</span>
-                            <span class="period-value ${item.change1m === null ? 'no-data' : change1mClass}">${item.change1m !== null ? getChangeSign(item.change1m) + formatPercent(item.change1m) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">3m</span>
-                            <span class="period-value ${item.change3m === null ? 'no-data' : change3mClass}">${item.change3m !== null ? getChangeSign(item.change3m) + formatPercent(item.change3m) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">YTD</span>
-                            <span class="period-value ${item.changePercent === null ? 'no-data' : changeYTDClass}">${item.changePercent !== null ? getChangeSign(item.changePercent) + formatPercent(item.changePercent) + '%' : '-'}</span>
-                        </span>
-                    </div>
-                </div>
-                <div class="price-percent-combined">
-                    <div class="leaderboard-context-metrics">
-                        <span class="leaderboard-context-metric">
-                            <span class="context-label">vs Avg</span>
-                            <span class="context-value ${vsAvgClass}">${vsAvg !== null ? formatSignedPercentValue(vsAvg) : '-'}</span>
-                        </span>
-                        <span class="leaderboard-context-metric">
-                            <span class="context-label">vs SPY</span>
-                            <span class="context-value ${vsSpyClass}">${vsSpy !== null ? formatSignedPercentValue(vsSpy) : '-'}</span>
-                        </span>
-                    </div>
-                    <div class="time-periods desktop-only">
-                        <span class="time-period">
-                            <span class="period-label">1d</span>
-                            <span class="period-value ${item.change1d === null ? 'no-data' : change1dClass}">${item.change1d !== null ? getChangeSign(item.change1d) + formatPercent(item.change1d) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">1w</span>
-                            <span class="period-value ${item.change1w === null || item.change1w === undefined ? 'no-data' : change1wClass}">${item.change1w !== null && item.change1w !== undefined ? getChangeSign(item.change1w) + formatPercent(item.change1w) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">1m</span>
-                            <span class="period-value ${item.change1m === null ? 'no-data' : change1mClass}">${item.change1m !== null ? getChangeSign(item.change1m) + formatPercent(item.change1m) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">3m</span>
-                            <span class="period-value ${item.change3m === null ? 'no-data' : change3mClass}">${item.change3m !== null ? getChangeSign(item.change3m) + formatPercent(item.change3m) + '%' : '-'}</span>
-                        </span>
-                        <span class="time-period">
-                            <span class="period-label">YTD</span>
-                            <span class="period-value ${item.changePercent === null ? 'no-data' : changeYTDClass}">${item.changePercent !== null ? getChangeSign(item.changePercent) + formatPercent(item.changePercent) + '%' : '-'}</span>
-                        </span>
-                    </div>
-                </div>
-                ${hasAnalysis ? `
-                    <div class="analysis-content" id="${analysisId}" aria-hidden="true">
-                        <div class="analysis-text ${isPlaceholder ? 'placeholder' : ''}">${escapeHtml(analysisBody)}</div>
-                    </div>
-                ` : ''}
-            </div>
-        `;
-    }).join('');
-
-    // Re-apply the #manager/Name route after innerHTML rebuilds; only scroll once
-    if (applyHashRoute(!hashScrollDone)) {
-        hashScrollDone = true;
-    }
+    if (Array.isArray(data) && data.length) renderSeasonSummary(data);
 }
-
-// Toggle analysis dropdown (global for onclick handler)
-window.toggleAnalysis = function(analysisId) {
-    try {
-        const analysisContent = document.getElementById(analysisId);
-        if (!analysisContent) {
-            console.error('Analysis content not found:', analysisId);
-            return;
-        }
-        
-        const leaderboardItem = analysisContent.closest('.leaderboard-item');
-        const managerName = leaderboardItem ? leaderboardItem.getAttribute('data-manager-name') : null;
-
-        if (analysisContent.classList.contains('expanded')) {
-            analysisContent.classList.remove('expanded');
-            analysisContent.setAttribute('aria-hidden', 'true');
-            if (leaderboardItem) {
-                leaderboardItem.setAttribute('aria-expanded', 'false');
-            }
-            // Clear the deep-link hash only if it points at this manager
-            if (managerName && location.hash === '#manager/' + encodeURIComponent(managerName)) {
-                history.replaceState(null, '', location.pathname + location.search);
-            }
-        } else {
-            analysisContent.classList.add('expanded');
-            analysisContent.setAttribute('aria-hidden', 'false');
-            if (leaderboardItem) {
-                leaderboardItem.setAttribute('aria-expanded', 'true');
-            }
-            // Update the shareable deep link without scrolling or adding history entries
-            if (managerName) {
-                history.replaceState(null, '', '#manager/' + encodeURIComponent(managerName));
-                hashScrollDone = true;
-            }
-        }
-    } catch (error) {
-        console.error('Error toggling analysis:', error);
-    }
-}
-
-// Use event delegation for clickable leaderboard items
-document.addEventListener('click', function(event) {
-    const leaderboardItem = event.target.closest('.leaderboard-item.clickable');
-    if (leaderboardItem) {
-        const analysisId = leaderboardItem.getAttribute('data-analysis-id');
-        if (analysisId) {
-            event.preventDefault();
-            event.stopPropagation();
-            window.toggleAnalysis(analysisId);
-        }
-    }
-});
-
-document.addEventListener('keydown', function(event) {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    const leaderboardItem = event.target.closest('.leaderboard-item.clickable');
-    if (!leaderboardItem || event.target !== leaderboardItem) return;
-    event.preventDefault();
-    window.toggleAnalysis(leaderboardItem.dataset.analysisId);
-});
-
 
 function getChangeSign(value) {
     return value >= 0 ? '+' : '-';
 }
 
 // Utility Functions
-function formatPrice(price) {
-    if (price === null || price === undefined) return 'N/A';
-    return Number(price).toFixed(2);
-}
-
 function formatPercent(percent) {
     if (percent === null || percent === undefined) return '0.00';
     const abs = Math.abs(Number(percent));
@@ -782,39 +512,29 @@ function renderWeeklyRecap(context, currentData) {
     recap.hidden = false;
 }
 
-// Deep links: #manager/Name expands and scrolls to that manager's row
+// Keep older shared manager links opening the matching pick in Performance.
 let hashScrollDone = false;
 
 function applyHashRoute(allowScroll) {
     const match = location.hash.match(/^#manager\/(.+)$/);
-    if (!match) return false;
-
+    if (!match || !performanceChart) return false;
     let name;
-    try {
-        name = decodeURIComponent(match[1]);
-    } catch (e) {
-        return false;
-    }
+    try { name = decodeURIComponent(match[1]).toLowerCase(); } catch { return false; }
+    const pick = performancePicks.find(item => item.manager.toLowerCase() === name);
+    if (!pick) return false;
 
-    const row = Array.from(document.querySelectorAll('.leaderboard-item[data-manager-name]'))
-        .find(el => el.getAttribute('data-manager-name').toLowerCase() === name.toLowerCase());
-    if (!row) return false;
-
-    const analysisId = row.getAttribute('data-analysis-id');
-    const analysisContent = analysisId ? document.getElementById(analysisId) : null;
-    if (analysisContent && !analysisContent.classList.contains('expanded')) {
-        analysisContent.classList.add('expanded');
-        analysisContent.setAttribute('aria-hidden', 'false');
-        row.setAttribute('aria-expanded', 'true');
-    }
-
-    if (allowScroll) {
-        row.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
-    }
+    const row = [...document.querySelectorAll('#mobileRaceRankings details')].find(el => el.dataset.symbol === pick.symbol);
+    if (row) row.open = true;
+    focusedPick = pick.manager;
+    emphasizePick();
+    const target = row?.getClientRects().length ? row : document.getElementById('performancePick');
+    if (allowScroll) target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
     return true;
 }
 
-window.addEventListener('hashchange', () => applyHashRoute(true));
+window.addEventListener('hashchange', () => {
+    hashScrollDone = applyHashRoute(true);
+});
 
 // Load and render performance chart
 async function loadChart() {
@@ -834,7 +554,7 @@ async function loadChart() {
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
-            renderLeaderboard(cachedCurrentData);
+            renderCompetitionSummary(cachedCurrentData);
 
             // Fetch fresh data in background (don't wait for it)
             fetchChartInBackground();
@@ -855,7 +575,7 @@ async function loadChart() {
             window.lastLeaderboardData = cachedCurrentData;
             updateDramaContext(cachedChartData, cachedCurrentData);
             renderChart(cachedChartData, cachedCurrentData);
-            renderLeaderboard(cachedCurrentData);
+            renderCompetitionSummary(cachedCurrentData);
         }
     }
 }
@@ -907,7 +627,7 @@ async function fetchChartData() {
     // Render the charts
     updateDramaContext(chartData, currentData);
     renderChart(chartData, currentData);
-    renderLeaderboard(currentData);
+    renderCompetitionSummary(currentData);
 }
 
 async function fetchChartInBackground() {
@@ -924,14 +644,13 @@ async function fetchChartInBackground() {
                 setCachedData(CACHE_KEYS.leaderboard, CACHE_KEYS.leaderboardTimestamp, currentData);
                 
                 // Update leaderboard display with fresh data
-                managerAnalyses = extractAnalysesFromLeaderboardData(currentData);
 
                 // Re-render charts with fresh data
                 window.lastChartData = chartData;
                 window.lastLeaderboardData = currentData;
                 updateDramaContext(chartData, currentData);
                 renderChart(chartData, currentData);
-                renderLeaderboard(currentData);
+                renderCompetitionSummary(currentData);
                 
                 console.log('Background refresh: chart and leaderboard data updated');
             }
@@ -944,9 +663,11 @@ async function fetchChartInBackground() {
 function renderChart(chartData, currentData) {
     // Create a map of symbol to YTD percentage for quick lookup
     const ytdMap = {};
+    const picksBySymbol = new Map();
     if (currentData && Array.isArray(currentData)) {
         currentData.forEach(stock => {
             ytdMap[stock.symbol] = stock.changePercent;
+            picksBySymbol.set(stock.symbol, stock);
         });
     }
     const ctx = document.getElementById('performanceChart');
@@ -1364,15 +1085,20 @@ function renderChart(chartData, currentData) {
     const headline = document.getElementById('raceLead');
     const mobileRankings = document.getElementById('mobileRaceRankings');
     key.replaceChildren();
-    if (!datasets.length) {
-        headline.textContent = 'Waiting for price history.';
-        mobileRankings.textContent = headline.textContent;
-        return;
-    }
-    const lastReturn = series => series.data[series.data.length - 1].rawReturn;
-    const ranked = [...datasets].sort((a, b) => lastReturn(b) - lastReturn(a));
-    const leader = ranked[0];
-    renderMobileRaceRankings(mobileRankings, ranked, lastReturn, indexToDateLabel);
+    const lastReturn = series => {
+        const reported = ytdMap[series.symbol];
+        return Number.isFinite(reported) ? reported : series.data.at(-1)?.rawReturn ?? null;
+    };
+    const plottedSymbols = new Set(datasets.map(series => series.symbol));
+    const unplotted = [...picksBySymbol.values()].filter(pick => !plottedSymbols.has(pick.symbol))
+        .map(pick => ({ symbol: pick.symbol, manager: pick.name, label: pick.name + ' (' + pick.symbol + ')', data: [],
+            color: getComputedStyle(document.documentElement).getPropertyValue('--text-tertiary').trim() }));
+    performancePicks = [...datasets, ...unplotted]
+        .sort((a, b) => (lastReturn(b) ?? -Infinity) - (lastReturn(a) ?? -Infinity));
+    performancePicks.forEach(series => { series.thesis = picksBySymbol.get(series.symbol)?.analysis; });
+    performanceDates = indexToDateLabel;
+    const leader = performancePicks.find(series => series.data.length);
+    renderMobileRaceRankings(mobileRankings, performancePicks, lastReturn, indexToDateLabel);
     // Calculate the daily median from the picks with a reported observation that session.
     const sessions = new Map();
     for (const line of datasets) {
@@ -1391,23 +1117,26 @@ function renderChart(chartData, currentData) {
     const leadColor = getComputedStyle(document.documentElement).getPropertyValue('--color-positive').trim();
     const median = { label: 'Field median', data: medianPoints, borderColor: medianColor,
         backgroundColor: medianColor, borderDash: [5,4], pointRadius: 0, borderWidth: 2 };
-    headline.innerHTML = `<div><span><i class="lead-mark"></i>${escapeHtml(leader.symbol)} · leader</span><strong>${formatSignedPercentValue(lastReturn(leader))}</strong></div>
-        <div><span><i class="median-mark"></i>Field median</span><strong>${formatSignedPercentValue(lastReturn(median))}</strong></div>`;
-    leader.color = leadColor;
-    leader.borderColor = leadColor;
-    leader.backgroundColor = leadColor;
-    leader.borderWidth = 2.5;
-    for (const series of ranked) {
+    headline.innerHTML = leader ? `<div><span><i class="lead-mark"></i>${escapeHtml(leader.symbol)} · leader</span><strong>${formatSignedPercentValue(lastReturn(leader))}</strong></div>
+        <div><span><i class="median-mark"></i>Field median</span><strong>${formatSignedPercentValue(lastReturn(median))}</strong></div>` : 'Waiting for price history.';
+    if (leader) {
+        leader.color = leadColor;
+        leader.borderColor = leadColor;
+        leader.backgroundColor = leadColor;
+        leader.borderWidth = 2.5;
+    }
+    for (const series of performancePicks) {
         const button = document.createElement('button');
         button.type = 'button';
         button.dataset.pick = series.manager;
         button.style.setProperty('--pick-color', series.color);
         button.textContent = series.label + ' ' + formatSignedPercentValue(lastReturn(series));
         button.title = series.label;
-        button.setAttribute('aria-label', 'Highlight ' + button.title);
+        button.setAttribute('aria-label', 'Show chart and thesis for ' + button.title);
+        button.setAttribute('aria-controls', 'performancePick');
         key.append(button);
     }
-    if (!datasets.some(series => series.manager === focusedPick)) focusedPick = null;
+    if (!performancePicks.some(series => series.manager === focusedPick)) focusedPick = null;
     const axisColor = currentTheme === 'dark' ? '#acb9bd' : '#56656a';
     performanceChart = new Chart(ctx, {
         type: 'line', data: { datasets: [...datasets, median] },
@@ -1453,7 +1182,8 @@ function renderChart(chartData, currentData) {
             } } }
         }
     });
-    emphasizePick();
+    if (!hashScrollDone && applyHashRoute(true)) hashScrollDone = true;
+    else emphasizePick();
 }
 
 
@@ -1462,7 +1192,7 @@ function mobilePickHistory(series, labels) {
         .filter(point => Number.isFinite(point.x) && Number.isFinite(point.rawReturn))
         .map(point => ({ x: point.x, value: point.rawReturn }))
         .sort((a, b) => a.x - b.x);
-    if (!values.length) return '';
+    if (!values.length) return '<p class="pick-history-empty">Price history isn’t available yet.</p>';
     const start = labels.get(values[0].x), end = labels.get(values[values.length - 1].x);
     const dates = start && end ? (start === end ? start : start + ' to ' + end) : 'Season to date';
     return `<div class="mobile-race-history">
@@ -1479,11 +1209,12 @@ function renderMobileRaceRankings(element, ranked, getReturn, labels) {
     }
 
     const values = ranked.map(getReturn);
-    const low = Math.min(-1, ...values), high = Math.max(1, ...values);
+    const available = values.filter(Number.isFinite);
+    const low = Math.min(-1, ...available), high = Math.max(1, ...available);
     const position = value => (value - low) / (high - low) * 100;
     const zero = position(0);
     const rows = ranked.map((series, index) => {
-        const value = values[index], end = position(value), ticker = escapeHtml(series.symbol);
+        const value = values[index], end = value === null ? zero : position(value), ticker = escapeHtml(series.symbol);
         const color = value < 0 ? 'loss' : 'gain';
         const open = series.symbol === openPick ? ' open' : '';
         return `<li><details name="mobile-pick-history" data-symbol="${ticker}"${open}>
@@ -1494,10 +1225,23 @@ function renderMobileRaceRankings(element, ranked, getReturn, labels) {
                 <span class="mobile-race-chevron" aria-hidden="true"></span>
             </summary>
             ${mobilePickHistory(series, labels)}
+            ${renderPickThesis(series.thesis)}
         </details></li>`;
     }).join('');
-    element.innerHTML = `<p class="mobile-race-caption">YTD return · Tap a pick for its price history</p>
+    element.innerHTML = `<p class="mobile-race-caption">YTD return · Tap a pick for its chart and thesis</p>
         <ol role="list" style="--bar-zero:${zero}%">${rows}</ol>`;
+}
+
+function renderPickThesis(thesis) {
+    const hasThesis = typeof thesis === 'string' && thesis.trim() && !isPlaceholderAnalysis(thesis);
+    return `<div class="pick-thesis"><h3>Thesis</h3><p>${hasThesis ? escapeHtml(thesis.trim()) : 'No thesis submitted yet.'}</p></div>`;
+}
+
+function renderDesktopPick() {
+    const panel = document.getElementById('performancePick');
+    const pick = performancePicks.find(series => series.manager === focusedPick);
+    panel.hidden = !pick;
+    panel.innerHTML = pick ? `<h3>${escapeHtml(pick.label)}</h3>${mobilePickHistory(pick, performanceDates)}${renderPickThesis(pick.thesis)}` : '';
 }
 
 function emphasizePick() {
@@ -1511,8 +1255,12 @@ function emphasizePick() {
         line.borderWidth = highlighted ? 3 : 1.25;
         line.order = highlighted ? 0 : 1;
     }
-    document.querySelectorAll('#performanceKey button').forEach(button =>
-        button.setAttribute('aria-pressed', String(button.dataset.pick === focusedPick)));
+    document.querySelectorAll('#performanceKey button').forEach(button => {
+        const selected = String(button.dataset.pick === focusedPick);
+        button.setAttribute('aria-pressed', selected);
+        button.setAttribute('aria-expanded', selected);
+    });
+    renderDesktopPick();
     performanceChart.update('none');
 }
 
@@ -1668,7 +1416,7 @@ async function loadIndexes() {
 
         renderIndexes(data);
         if (window.lastLeaderboardData) {
-            renderLeaderboard(window.lastLeaderboardData);
+            renderCompetitionSummary(window.lastLeaderboardData);
         }
     } catch (error) {
         console.error('Error loading indexes:', error);
