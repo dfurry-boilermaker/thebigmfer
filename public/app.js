@@ -1318,7 +1318,8 @@ function renderReturnSpread(data) {
         const [x, y] = point(labelRadius, mid).split(' ');
         const name = Array.from(pick.name || '');
         const shortName = escapeHtml(name.length > 11 ? name.slice(0, 10).join('') + '…' : name.join(''));
-        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}${showNamesOnWheel && shortName
+        const labelY = showNamesOnWheel && Math.sin(mid) < -0.6 ? Number(y) - 8 : y;
+        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${labelY}">${ticker}${showNamesOnWheel && shortName
             ? `<tspan class="return-wheel-manager" x="${x}" dy="18">${shortName}</tspan>` : ''}</text>`);
     });
 
