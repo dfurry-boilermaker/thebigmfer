@@ -63,23 +63,28 @@
                     </div>
                     <div id="performanceViews" class="chart-panel performance-views">
                         <div class="performance-switch">
+                            <span id="performanceActiveLabel" class="performance-active-label" aria-live="polite">YTD</span>
                             <div id="performanceModes" role="group" aria-label="Performance time period">
-                                <button type="button" data-performance-view="ytd" aria-controls="ytdPerformance" aria-pressed="true">YTD</button>
-                                <button type="button" data-performance-view="daily" aria-controls="daily-performance" aria-pressed="false">Daily</button>
+                                <button type="button" data-performance-view="ytd" aria-controls="ytdPerformance" aria-pressed="true"><span class="performance-mode-label">YTD</span></button>
+                                <button type="button" data-performance-view="daily" aria-controls="daily-performance" aria-pressed="false"><span class="performance-mode-label">Daily</span></button>
                             </div>
                             <span class="performance-swipe-hint" aria-hidden="true">Swipe to switch</span>
                         </div>
-                        <div id="ytdPerformance">
-                            <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
-                            <div class="race-numbers" id="raceLead" aria-live="polite"></div>
-                            <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
-                            <p class="race-scale">YTD return · Compressed scale · Select a pick for its chart and thesis</p>
-                            <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
-                            <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
-                        </div>
-                        <div id="daily-performance" hidden>
-                            <p id="dailyStatus" class="performance-session" role="status">Loading daily quotes…</p>
-                            <div id="dailyRaceRankings" class="mobile-race-rankings daily-race-rankings" aria-label="Regular-session price changes by pick"></div>
+                        <div id="performanceViewport" class="performance-viewport">
+                            <div class="performance-track">
+                                <div id="ytdPerformance" class="performance-pane">
+                                    <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
+                                    <div class="race-numbers" id="raceLead" aria-live="polite"></div>
+                                    <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
+                                    <p class="race-scale">YTD return · Compressed scale · Select a pick for its chart and thesis</p>
+                                    <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
+                                    <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
+                                </div>
+                                <div id="daily-performance" class="performance-pane" hidden>
+                                    <p id="dailyStatus" class="performance-session" role="status">Loading daily quotes…</p>
+                                    <div id="dailyRaceRankings" class="mobile-race-rankings daily-race-rankings" aria-label="Regular-session price changes by pick"></div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </section>
