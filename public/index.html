@@ -10,7 +10,6 @@
     <link rel="apple-touch-icon" href="bull.logo.webp">
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="field-system.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -67,27 +66,22 @@
                                 <button type="button" data-performance-view="ytd" aria-controls="ytdPerformance" aria-pressed="true"><span class="performance-mode-label">YTD</span></button>
                                 <button type="button" data-performance-view="daily" aria-controls="daily-performance" aria-pressed="false"><span class="performance-mode-label">Daily</span></button>
                             </div>
-                            <span class="performance-swipe-hint" aria-hidden="true">Swipe to switch</span>
+                            <span class="performance-swipe-hint" aria-hidden="true"><span class="performance-touch-hint">Swipe to switch</span><span class="performance-pointer-hint">Drag to switch</span></span>
                         </div>
                         <div id="performanceViewport" class="performance-viewport" tabindex="0" role="region" aria-roledescription="carousel" aria-label="Performance">
                             <div class="performance-track">
                                 <div id="ytdPerformance" class="performance-pane">
-                                    <div class="performance-pane-heading performance-ytd-heading">
+                                    <div class="performance-pane-heading">
                                         <div class="performance-pane-meta"><span>Year to date</span><span>Season <span data-year></span></span></div>
-                                        <p>Tap a pick for its chart and thesis</p>
+                                        <p>Select a pick for its chart and thesis</p>
                                     </div>
                                     <p id="ytdHistoryNote" class="ytd-history-note" role="status">Loading YTD price history…</p>
-                                    <div id="mobileRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
-                                    <div class="race-numbers" id="raceLead" aria-live="polite"></div>
-                                    <div class="chart-container"><canvas id="performanceChart" role="img" aria-label="Year-to-date performance chart for competition picks"></canvas></div>
-                                    <p class="race-scale">YTD return · Compressed scale · Select a pick for its chart and thesis</p>
-                                    <div id="performanceKey" class="performance-key" role="group" aria-label="Select a pick"></div>
-                                    <section id="performancePick" class="performance-pick" aria-label="Selected pick details" aria-live="polite" hidden></section>
+                                    <div id="ytdRaceRankings" class="mobile-race-rankings" aria-label="Year-to-date returns by pick"></div>
                                 </div>
                                 <div id="daily-performance" class="performance-pane" aria-hidden="true" inert>
                                     <div class="performance-pane-heading">
                                         <div class="performance-pane-meta" role="status"><span id="dailyStatus">Loading daily quotes…</span><span id="dailyQuoteTime"></span></div>
-                                        <p>Tap a pick for its chart and thesis</p>
+                                        <p>Select a pick for its chart and thesis</p>
                                     </div>
                                     <div id="dailyRaceRankings" class="mobile-race-rankings daily-race-rankings" aria-label="Regular-session price changes by pick"></div>
                                 </div>
