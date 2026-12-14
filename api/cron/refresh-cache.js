@@ -1,8 +1,9 @@
 // Background cache refresh cron job
-// Runs every 15 minutes during market hours to keep cache fresh
+// Runs on the configured weekday schedule to keep cache fresh
 // This prevents users from waiting for API calls
 
-const { loadManagersFromConfig, getBaselinePrices, computeManagerResult, setCachedStockData, CACHE_KEYS, isMarketOpen } = require('../utils');
+const { loadManagersFromConfig, getBaselinePrices, computeManagerResult, setCachedStockData, CACHE_KEYS } = require('../utils');
+const season = require('../../public/season');
 const YahooFinance = require('yahoo-finance2').default;
 const yahooFinance = new YahooFinance();
 
@@ -14,8 +15,11 @@ module.exports = async (req, res) => {
     }
     
     try {
-        // Only refresh during market hours
-        if (!isMarketOpen()) {
+        // The weekday job runs after an early close. Still attempt to collect the close,
+        // but do not fetch on a holiday or during the normal overnight closure.
+        const now = Date.now();
+        const session = season.marketClock(now);
+        if (!session.isOpen && !(session.tradingDay && session.early && now >= session.closeAt)) {
             console.log('Market is closed, skipping cache refresh');
             return res.status(200).json({ message: 'Market closed, cache refresh skipped' });
         }

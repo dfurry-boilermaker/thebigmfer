@@ -150,21 +150,7 @@ function isTradingDay(date) {
 }
 
 function isDuringMarketHours(date) {
-    // Convert date to Eastern Time
-    const etString = date.toLocaleString('en-US', { timeZone: 'America/New_York' });
-    const et = new Date(etString);
-    
-    if (!season.isTradingDay(et)) return false;
-
-    const hour = et.getHours();
-    const minute = et.getMinutes();
-    const time = hour * 60 + minute; // Time in minutes since midnight
-    
-    // Market hours: 9:30 AM - 4:00 PM ET
-    const marketOpen = 9 * 60 + 30; // 9:30 AM
-    const marketClose = 16 * 60; // 4:00 PM
-    
-    return time >= marketOpen && time < marketClose;
+    return season.marketClock(date).isOpen;
 }
 
 // Check if US stock market is currently open
