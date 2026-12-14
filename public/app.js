@@ -712,7 +712,10 @@ async function loadIntradayChart(detail) {
 
     panel.dataset.loading = 'true';
     panel.innerHTML = '<p class="pick-history-empty">Loading intraday prices…</p>';
-    const key = pick.sessionDate + '/' + pick.symbol;
+    // Fetch again after the early bell instead of reusing a pre-close chart.
+    const earlySession = competitionSeason.closedEarlySession();
+    const finalQuoteKey = earlySession?.date === pick.sessionDate ? '/after-close/' + quote.asOf : '';
+    const key = pick.sessionDate + '/' + pick.symbol + finalQuoteKey;
     let cached = intradayRequests.get(key);
     if (!cached || Date.now() - cached.fetchedAt > 180000) {
         const params = new URLSearchParams({ symbol: pick.symbol, date: pick.sessionDate });
@@ -1686,40 +1689,25 @@ function renderReturnSpread(data) {
         </div>`;
 }
 
-// Check if US stock market is currently open (client-side check)
-function isMarketOpen() {
-    const now = new Date();
-    
-    // Get Eastern Time (handles DST automatically)
-    const etString = now.toLocaleString('en-US', { timeZone: 'America/New_York' });
-    const et = new Date(etString);
-    
-    const day = et.getDay(); // 0 = Sunday, 6 = Saturday
-    const hour = et.getHours();
-    const minute = et.getMinutes();
-    const time = hour * 60 + minute; // Time in minutes since midnight
-    
-    // Market is closed on weekends
-    if (!competitionSeason.isTradingDay(et)) {
-        return false;
-    }
-    
-    // Market hours: 9:30 AM - 4:00 PM ET
-    const marketOpen = 9 * 60 + 30; // 9:30 AM
-    const marketClose = 16 * 60; // 4:00 PM
-    
-    return time >= marketOpen && time < marketClose;
-}
-
-// Auto-refresh every 30 minutes to avoid rate limits
+// Keep the regular polling cadence. A tab left open across an early close also
+// checks for closing quotes, even though the exchange is no longer open.
 setInterval(() => {
-    if (isMarketOpen()) {
-        // Market hours: refresh every 30 minutes
+    if (competitionSeason.marketClock().isOpen) {
         loadLeaderboard();
         loadIndexes();
         loadChart();
     }
-}, 1800000); // 30 minutes (1,800,000 milliseconds)
+}, 1800000);
+
+setInterval(() => {
+    const now = Date.now();
+    const session = competitionSeason.marketClock(now);
+    const elapsed = now - session.closeAt;
+    if (session.early && session.tradingDay && elapsed >= 0 && elapsed < 30 * 60000
+        && !competitionSeason.hasClosingQuotes(window.lastLeaderboardData, session)) {
+        fetchLeaderboardInBackground();
+    }
+}, 120000);
 
 // Load Indexes
 async function loadIndexes() {

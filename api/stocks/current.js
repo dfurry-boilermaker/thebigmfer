@@ -1,5 +1,6 @@
 const YahooFinance = require('yahoo-finance2').default;
 const yahooFinance = new YahooFinance();
+const season = require('../../public/season');
 const {
     loadManagersFromConfig,
     getBaselinePrices,
@@ -30,10 +31,13 @@ module.exports = async (req, res) => {
     // Check if we should use cached data (market is closed or rate limited)
     // Allow bypassing cache with ?refresh=true query param for testing
     const forceRefresh = req.query && req.query.refresh === 'true';
+    const earlySession = season.closedEarlySession(Date.now());
+    if (earlySession) res.setHeader('Cache-Control', 'no-store');
     const useCache = !forceRefresh && await shouldUseCache();
     if (useCache) {
         const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT);
-        if (Array.isArray(cachedData) && cachedData.length && cachedData.every(row => row?.dailySession === null || Number.isFinite(row?.dailySession?.previousClose))) {
+        if (Array.isArray(cachedData) && cachedData.length && cachedData.every(row => row?.dailySession === null || Number.isFinite(row?.dailySession?.previousClose))
+            && (!earlySession || (cachedData.length === loadManagersFromConfig().length && season.hasClosingQuotes(cachedData, earlySession)))) {
             return res.status(200).json(cachedData);
         }
     }
@@ -154,7 +158,8 @@ module.exports = async (req, res) => {
             // Calculate TTL based on market hours
             // During market hours: 30 minutes (1800 seconds)
             // After market hours: 24 hours (86400 seconds)
-            const ttlSeconds = isMarketOpen() ? 1800 : 86400;
+            const complete = !earlySession || (validResults.length === managers.length && season.hasClosingQuotes(validResults, earlySession));
+            const ttlSeconds = complete ? (isMarketOpen() ? 1800 : 86400) : 60;
             await setCachedStockData(CACHE_KEYS.CURRENT, validResults, ttlSeconds);
         }
         
