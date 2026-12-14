@@ -738,8 +738,11 @@ async function loadIntradayChart(detail) {
             intradayRequests.delete(key);
             return;
         }
-        if (points.at(-1).x === quote.asOf) points[points.length - 1].value = pick.move;
-        else points.push({ x: quote.asOf, value: pick.move });
+        // The provider may stamp its regular closing quote a few seconds after
+        // the bell. Plot that price at the bell, not beyond the regular session.
+        const quoteAt = Math.min(quote.asOf, competitionSeason.marketClock(quote.asOf).closeAt);
+        if (points.at(-1).x === quoteAt) points[points.length - 1].value = pick.move;
+        else points.push({ x: quoteAt, value: pick.move });
         const label = `${easternTime.format(points[0].x)} to ${easternTime.format(points.at(-1).x)} ET`;
         panel.innerHTML = `<div class="mobile-race-history">
             <span>${label} · dashed line is the previous close</span>
