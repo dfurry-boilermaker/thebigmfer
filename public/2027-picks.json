@@ -9,5 +9,7 @@
   { "manager": "Kyle P", "ticker": "ANT" },
   { "manager": "ChatGPT", "ticker": "VKTX" },
   { "manager": "Gemini", "ticker": "CRDO" },
-  { "manager": "Grok", "ticker": "SNDK" }
+  { "manager": "Grok", "ticker": "SNDK" },
+  { "manager": "Greg F", "ticker": "CRWV" },
+  { "manager": "Claude", "ticker": "AURA" }
 ]
