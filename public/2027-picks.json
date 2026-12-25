@@ -11,5 +11,6 @@
   { "manager": "Gemini", "ticker": "CRDO" },
   { "manager": "Grok", "ticker": "SNDK" },
   { "manager": "Greg F", "ticker": "CRWV" },
-  { "manager": "Claude", "ticker": "AURA" }
+  { "manager": "Claude", "ticker": "AURA" },
+  { "manager": "Baz F", "ticker": "CLS" }
 ]
