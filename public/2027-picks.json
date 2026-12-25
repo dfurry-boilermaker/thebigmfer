@@ -12,5 +12,6 @@
   { "manager": "Grok", "ticker": "SNDK" },
   { "manager": "Greg F", "ticker": "CRWV" },
   { "manager": "Claude", "ticker": "AURA" },
-  { "manager": "Baz F", "ticker": "CLS" }
+  { "manager": "Baz F", "ticker": "CLS" },
+  { "manager": "Pierino G", "ticker": "PURR" }
 ]
