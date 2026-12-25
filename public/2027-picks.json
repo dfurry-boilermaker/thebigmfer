@@ -6,5 +6,7 @@
   { "manager": "Declan K", "ticker": "CBRS" },
   { "manager": "Ben K", "ticker": "PM" },
   { "manager": "Chase C", "ticker": "ONDS" },
-  { "manager": "Kyle P", "ticker": "ANT" }
+  { "manager": "Kyle P", "ticker": "ANT" },
+  { "manager": "ChatGPT", "ticker": "VKTX" },
+  { "manager": "Gemini", "ticker": "CRDO" }
 ]
