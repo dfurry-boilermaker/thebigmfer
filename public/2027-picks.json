@@ -15,5 +15,6 @@
   { "manager": "Baz F", "ticker": "CLS" },
   { "manager": "Pierino G", "ticker": "PURR" },
   { "manager": "Drew M", "ticker": "IONQ" },
-  { "manager": "Michael T", "ticker": "CRL" }
+  { "manager": "Michael T", "ticker": "CRL" },
+  { "manager": "Cale P", "ticker": "MP" }
 ]
