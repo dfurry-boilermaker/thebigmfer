@@ -8,5 +8,6 @@
   { "manager": "Chase C", "ticker": "ONDS" },
   { "manager": "Kyle P", "ticker": "ANT" },
   { "manager": "ChatGPT", "ticker": "VKTX" },
-  { "manager": "Gemini", "ticker": "CRDO" }
+  { "manager": "Gemini", "ticker": "CRDO" },
+  { "manager": "Grok", "ticker": "SNDK" }
 ]
