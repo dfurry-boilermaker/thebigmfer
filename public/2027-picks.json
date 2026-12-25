@@ -4,5 +4,7 @@
   { "manager": "Ben S", "ticker": "GDX" },
   { "manager": "Adam D", "ticker": "AAPL" },
   { "manager": "Declan K", "ticker": "CBRS" },
-  { "manager": "Ben K", "ticker": "PM" }
+  { "manager": "Ben K", "ticker": "PM" },
+  { "manager": "Chase C", "ticker": "ONDS" },
+  { "manager": "Kyle P", "ticker": "ANT" }
 ]
