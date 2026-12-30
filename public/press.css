@@ -1,0 +1,76 @@
+/* Trading floor prints. Keep the art on its own layer so the type stays solid. */
+:root {
+    --press-paper: #f2f0eb;
+    --press-card: #fcfbf8;
+    --press-mix: multiply;
+    --press-strength: .18;
+    --press-hero: .62;
+    --press-panel: color-mix(in srgb, var(--press-card) 76%, transparent);
+}
+[data-theme="dark"] {
+    --press-paper: #101114;
+    --press-card: #181a1f;
+    --press-mix: screen;
+    --press-strength: .19;
+    --press-hero: .68;
+}
+@media screen and (forced-colors: none) {
+    body {
+        background-color: var(--press-paper);
+        isolation: isolate;
+    }
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: url("press/floor.png") center 48% / cover no-repeat;
+        mix-blend-mode: var(--press-mix);
+        opacity: var(--press-strength);
+        mask-image: linear-gradient(90deg, #000 0%, #0006 23%, #0009 62%, #000 100%);
+    }
+    .site-header {
+        background: linear-gradient(90deg, var(--press-paper), transparent 53%, var(--press-paper));
+    }
+    .hero-section {
+        background: var(--press-card);
+        border-color: var(--field-rule);
+    }
+    .hero-section::before {
+        background: url("press/bell.png") left 38% / 53% auto no-repeat;
+        mix-blend-mode: var(--press-mix);
+        opacity: var(--press-hero);
+        mask-image: linear-gradient(90deg, #0001 4%, #0002 23%, #000 40%, #000 46%, transparent 51%);
+    }
+    .hero-section .season-snapshot {
+        background: linear-gradient(90deg, var(--press-card) 45%, transparent);
+    }
+    .performance-pane, .week-brief, .insights-section .return-spread,
+    .insights-section .indexes-section, .dividend-list, #draftList ol {
+        background-color: var(--press-panel);
+    }
+    .performance-pane details[open] {
+        background-color: var(--press-card);
+    }
+    .editorial-heading, .performance-switch, #seasonTransition, .site-footer {
+        background: linear-gradient(90deg, var(--press-paper), transparent 52%, var(--press-paper));
+    }
+}
+@media screen and (max-width: 760px) and (forced-colors: none) {
+    :root { --press-strength: .15; }
+    body::before {
+        background-position: 65% top;
+        mask-image: none;
+    }
+    .hero-section::before {
+        background-size: 235% auto;
+        background-position: right 47%;
+        mask-image: radial-gradient(ellipse 28% 57% at 55% 37%, #0009, #0002 75%, #0001);
+    }
+    .hero-section .season-snapshot { background: none; }
+    .site-header { background: var(--press-paper); }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    body::before, .hero-section::before { display: none; }
+}
