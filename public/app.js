@@ -1590,12 +1590,11 @@ function comparisonRows(picks, getReturn, daily, sessionDate) {
     }));
     for (const index of performanceBenchmarks) {
         const session = index.dailySession;
-        // BTC trades continuously and has no matching US stock session.
-        if (daily && (index.symbol === 'BTC-USD' || !sessionDate ||
+        if (daily && (!sessionDate ||
             !Number.isFinite(session?.asOf) || easternSessionDate(session.asOf) !== sessionDate)) continue;
         const value = daily ? session.returnPct : index.changePercent;
         if (!Number.isFinite(value)) continue;
-        const symbol = ({'BTC-USD': 'BTC', 'DX-Y.NYB': 'DXY'})[index.symbol] || index.symbol;
+        const { symbol } = index;
         rows.push({ pick: { symbol, manager: 'Benchmark' }, value, kind: 'benchmark' });
     }
     return rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
@@ -1776,8 +1775,8 @@ async function loadIndexes() {
             console.log('Unable to cache index data:', error.message);
         }
 
-        performanceBenchmarks = data.filter(index => index?.symbol);
-        renderIndexes(performanceBenchmarks.filter(index => index.symbol !== 'BTC-USD'));
+        performanceBenchmarks = data.filter(index => ['SPY', 'QQQ'].includes(index?.symbol));
+        renderIndexes(performanceBenchmarks);
         refreshYtdRows?.();
         if (window.lastLeaderboardData) {
             renderCompetitionSummary(window.lastLeaderboardData);
