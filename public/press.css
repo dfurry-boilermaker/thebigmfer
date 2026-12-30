@@ -3,21 +3,22 @@
     --press-paper: #f2f0eb;
     --press-card: #fcfbf8;
     --press-mix: multiply;
-    --press-strength: .18;
+    --press-strength: .14;
     --press-hero: .62;
-    --press-panel: color-mix(in srgb, var(--press-card) 76%, transparent);
+    --press-panel: color-mix(in srgb, var(--press-card) 72%, transparent);
 }
 [data-theme="dark"] {
     --press-paper: #101114;
     --press-card: #181a1f;
     --press-mix: screen;
-    --press-strength: .19;
+    --press-strength: .17;
     --press-hero: .68;
 }
 @media screen and (forced-colors: none) {
     body {
         background-color: var(--press-paper);
         isolation: isolate;
+        transition: none;
     }
     body::before {
         content: "";
@@ -31,20 +32,22 @@
         mask-image: linear-gradient(90deg, #000 0%, #0006 23%, #0009 62%, #000 100%);
     }
     .site-header {
-        background: linear-gradient(90deg, var(--press-paper), transparent 53%, var(--press-paper));
+        background: linear-gradient(var(--press-paper), transparent 130%);
     }
     .hero-section {
         background: var(--press-card);
         border-color: var(--field-rule);
     }
     .hero-section::before {
-        background: url("press/bell.png") left 38% / 53% auto no-repeat;
+        width: 53%;
+        background: url("press/bell.png") 84% 40% / cover no-repeat;
         mix-blend-mode: var(--press-mix);
         opacity: var(--press-hero);
-        mask-image: linear-gradient(90deg, #0001 4%, #0002 23%, #000 40%, #000 46%, transparent 51%);
+        mask-image: linear-gradient(90deg, #0001 19%, #0002 55%, #000 76%, #000 87%, transparent 96%);
     }
+    .hero-copy p { max-width: 59%; text-wrap: balance; }
     .hero-section .season-snapshot {
-        background: linear-gradient(90deg, var(--press-card) 45%, transparent);
+        background: linear-gradient(90deg, transparent, var(--press-card) 57%, transparent 86%);
     }
     .performance-pane, .week-brief, .insights-section .return-spread,
     .insights-section .indexes-section, .dividend-list, #draftList ol {
@@ -53,23 +56,24 @@
     .performance-pane details[open] {
         background-color: var(--press-card);
     }
-    .editorial-heading, .performance-switch, #seasonTransition, .site-footer {
-        background: linear-gradient(90deg, var(--press-paper), transparent 52%, var(--press-paper));
+    :is(.site-header, .editorial-heading, .performance-switch, #seasonTransition, .site-footer, #draft .section-description) {
+        text-shadow: 0 0 3px var(--press-paper), 0 0 7px var(--press-paper);
     }
 }
 @media screen and (max-width: 760px) and (forced-colors: none) {
-    :root { --press-strength: .15; }
+    :root { --press-strength: .125; }
     body::before {
         background-position: 65% top;
         mask-image: none;
     }
     .hero-section::before {
-        background-size: 235% auto;
-        background-position: right 47%;
-        mask-image: radial-gradient(ellipse 28% 57% at 55% 37%, #0009, #0002 75%, #0001);
+        /* Keep the trader between the ticker and the percentage, clear of the sparkline. */
+        width: 100%;
+        background-size: 795px auto;
+        background-position: calc(37% - 360px) -143px;
+        mask-image: radial-gradient(ellipse min(34vw, 148px) 80px at 37% 75px, #0009, #0002 67%, transparent);
     }
     .hero-section .season-snapshot { background: none; }
-    .site-header { background: var(--press-paper); }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
     body::before, .hero-section::before { display: none; }
