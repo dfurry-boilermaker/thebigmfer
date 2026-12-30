@@ -476,3 +476,15 @@ body { font-family: var(--field-sans); }
 }
 
 .ytd-history-note { margin: 0; padding: 10px 13px 4px; color: var(--text-secondary); font-size: var(--type-meta); }
+
+#seasonTransition:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 10px 0;
+    font: 500 .8rem/1.4 var(--field-mono);
+    color: var(--text-secondary);
+}
+#seasonTransition strong { color: var(--brand-blue); }
