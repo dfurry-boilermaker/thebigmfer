@@ -273,7 +273,7 @@ function renderSeasonSummary(data) {
     mobile.dataset.loaded = 'true';
     mobile.innerHTML = `
         <div class="leader-score"><div><strong class="leader-symbol">${escapeHtml(leader.symbol)}</strong>
-            <span class="leader-manager">${escapeHtml(leader.name)}</span></div>
+            <span class="leader-manager">${modelLogo(leader.name)}${escapeHtml(leader.name)}</span></div>
             <div class="leader-return"><strong>${formatSignedPercentValue(leader.changePercent)}</strong><span>YTD return</span></div></div>
         ${leaderTrend(history, leader)}
         <div class="leader-foot"><span>${gap === null ? 'Only ranked pick' : gap === 0 ? 'Tied with ' + escapeHtml(ranked[1].symbol) : '<b>' + gap.toFixed(1) + ' pts</b> ahead of ' + escapeHtml(ranked[1].symbol)}</span>
@@ -281,7 +281,7 @@ function renderSeasonSummary(data) {
 
     snapshot.innerHTML = `
         <span class="snapshot-label">At a glance</span>
-        <div class="snapshot-leader"><span>Leader</span><strong>${escapeHtml(leader.name)}</strong></div>
+        <div class="snapshot-leader"><span>Leader</span><strong>${modelLogo(leader.name)}${escapeHtml(leader.name)}</strong></div>
         <div class="snapshot-metrics">
             <div><span>Lead over #2</span><strong>${gap === null ? '—' : gap.toFixed(1) + ' pts'}</strong></div>
             <div><span>Field median</span><strong>${formatSignedPercentValue(median)}</strong></div>
@@ -1618,7 +1618,7 @@ function renderRankedPicks(element, ranked, getReturn, options) {
         const color = value < 0 ? 'loss' : 'gain';
         const badge = kind === 'ai' ? '<small class="model-tag">AI</small>' : '';
         const body = `
-            <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}${badge}</span><span class="mobile-race-manager">${escapeHtml(series.manager)}</span></span>
+            <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}${badge}</span><span class="mobile-race-manager">${modelLogo(series.manager)}${escapeHtml(series.manager)}</span></span>
             <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${50 + Math.min(0, delta)}%;--bar-width:${Math.abs(delta)}%"></i></span>
             <strong class="${color}">${formatSignedPercentValue(value, 2)}</strong>`;
         if (kind === 'benchmark') return `<li class="race-reference">${body}</li>`;
@@ -1692,7 +1692,7 @@ function renderReturnSpread(data) {
         labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}</text>`);
     });
 
-    const board = picks.map(pick => `<tr><th scope="row">${fullLabel(pick)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
+    const board = picks.map(pick => `<tr><th scope="row">${modelLogo(pick.name)}${fullLabel(pick)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
     const spread = picks.length > 1
         ? `${escapeHtml(first.symbol)} and ${escapeHtml(last.symbol)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
         : 'Only one pick has a YTD return so far.';
@@ -1879,7 +1879,7 @@ function renderDividends(data) {
 
         return `<details class="dividend-disclosure" name="dividend-payouts">
             <summary class="dividend-score-row">
-                <span class="dividend-pick-name"><strong>${escapeHtml(pick.symbol)}</strong><span>${escapeHtml(pick.name)}</span></span>
+                <span class="dividend-pick-name"><strong>${escapeHtml(pick.symbol)}</strong><span>${modelLogo(pick.name)}${escapeHtml(pick.name)}</span></span>
                 <span class="dividend-impact">${points}</span>
                 <span class="dividend-paid">${cash.format(pick.totalPerShare)} / share</span>
                 <span class="dividend-arrow" aria-hidden="true"></span>
