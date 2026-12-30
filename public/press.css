@@ -26,7 +26,8 @@
         inset: 0;
         z-index: -1;
         pointer-events: none;
-        background: url("press/floor.png") center 48% / cover no-repeat;
+        background: url("press/floor-wide.png") center 48% / cover no-repeat;
+        background-size: max(1120px, 100%, 150lvh) auto;
         mix-blend-mode: var(--press-mix);
         opacity: var(--press-strength);
         mask-image: linear-gradient(90deg, #000 0%, #0006 23%, #0009 62%, #000 100%);
@@ -59,6 +60,26 @@
     }
     :is(.site-header, .editorial-heading, .performance-switch, #seasonTransition, .site-footer, #draft .section-description) {
         text-shadow: 0 0 3px var(--press-paper), 0 0 7px var(--press-paper);
+    }
+}
+/* Choose one print per screen. The minimum widths preserve the portrait's
+   fine grain (roughly one CSS pixel) even on narrow or tall viewports. */
+@media screen and (min-width: 1680px) and (forced-colors: none) {
+    body::before {
+        background-image: url("press/floor-large.png");
+        background-size: max(2120px, 100%, 150lvh) auto;
+    }
+}
+@media screen and (max-aspect-ratio: 6/5) and (forced-colors: none) {
+    body::before {
+        background-image: url("press/floor-tall.png");
+        background-size: max(900px, 100%, 66.67lvh) auto;
+    }
+}
+@media screen and (max-width: 640px) and (orientation: portrait) and (forced-colors: none) {
+    body::before {
+        background-image: url("press/floor-phone.png");
+        background-size: max(570px, 100%, 66.67lvh) auto;
     }
 }
 /* Pin the crop to the largest viewport. Mobile toolbars change the visible
