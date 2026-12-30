@@ -27,5 +27,29 @@
       "path": "/api/cron/refresh-cache",
       "schedule": "5 20 * * 1-5"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.thebigmotherfucker.com"
+        }
+      ],
+      "destination": "https://bullsandbastards.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "thebigmotherfucker.com"
+        }
+      ],
+      "destination": "https://bullsandbastards.com/:path*",
+      "permanent": true
+    }
   ]
 }
