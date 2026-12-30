@@ -30,6 +30,28 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.thebigmotherfucker.com"
+        }
+      ],
+      "destination": "https://bullsandbastards.com/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "thebigmotherfucker.com"
+        }
+      ],
+      "destination": "https://bullsandbastards.com/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
