@@ -60,6 +60,20 @@
         text-shadow: 0 0 3px var(--press-paper), 0 0 7px var(--press-paper);
     }
 }
+/* Pin the crop to the largest viewport. Mobile toolbars change the visible
+   height during scroll, which would otherwise rescale the cover image. */
+@media screen and (forced-colors: none) and ((max-width: 760px) or (pointer: coarse)) {
+    body::before {
+        bottom: auto;
+        height: 100vh;
+        height: 100lvh;
+        /* Blend within this layer instead of sampling the page on every frame. */
+        background-color: var(--press-paper);
+        background-blend-mode: var(--press-mix);
+        mix-blend-mode: normal;
+        transform: translate3d(0, 0, 0);
+    }
+}
 @media screen and (max-width: 760px) and (forced-colors: none) {
     :root { --press-strength: .125; }
     body::before {
