@@ -1,0 +1,80 @@
+/* Trading floor prints. Keep the art on its own layer so the type stays solid. */
+:root {
+    --press-paper: #f2f0eb;
+    --press-card: #fcfbf8;
+    --press-mix: multiply;
+    --press-strength: .14;
+    --press-hero: .62;
+    --press-panel: color-mix(in srgb, var(--press-card) 72%, transparent);
+}
+[data-theme="dark"] {
+    --press-paper: #101114;
+    --press-card: #181a1f;
+    --press-mix: screen;
+    --press-strength: .17;
+    --press-hero: .68;
+}
+@media screen and (forced-colors: none) {
+    body {
+        background-color: var(--press-paper);
+        isolation: isolate;
+        transition: none;
+    }
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: url("press/floor.png") center 48% / cover no-repeat;
+        mix-blend-mode: var(--press-mix);
+        opacity: var(--press-strength);
+        mask-image: linear-gradient(90deg, #000 0%, #0006 23%, #0009 62%, #000 100%);
+    }
+    .site-header {
+        background: linear-gradient(var(--press-paper), transparent 130%);
+    }
+    .hero-section {
+        background: var(--press-card);
+        border-color: var(--field-rule);
+    }
+    .hero-section::before {
+        width: 53%;
+        background: url("press/bell.png") 84% 40% / cover no-repeat;
+        mix-blend-mode: var(--press-mix);
+        opacity: var(--press-hero);
+        mask-image: linear-gradient(90deg, #0001 19%, #0002 55%, #000 76%, #000 87%, transparent 96%);
+    }
+    .hero-copy p { max-width: 59%; text-wrap: balance; }
+    .hero-section .season-snapshot {
+        background: linear-gradient(90deg, transparent, var(--press-card) 57%, transparent 86%);
+    }
+    .performance-pane, .week-brief, .insights-section .return-spread,
+    .insights-section .indexes-section, .dividend-list, #draftList ol {
+        background-color: var(--press-panel);
+    }
+    .performance-pane details[open] {
+        background-color: var(--press-card);
+    }
+    :is(.site-header, .editorial-heading, .performance-switch, #seasonTransition, .site-footer, #draft .section-description) {
+        text-shadow: 0 0 3px var(--press-paper), 0 0 7px var(--press-paper);
+    }
+}
+@media screen and (max-width: 760px) and (forced-colors: none) {
+    :root { --press-strength: .125; }
+    body::before {
+        background-position: 65% top;
+        mask-image: none;
+    }
+    .hero-section::before {
+        /* Keep the trader between the ticker and the percentage, clear of the sparkline. */
+        width: 100%;
+        background-size: 795px auto;
+        background-position: calc(37% - 360px) -143px;
+        mask-image: radial-gradient(ellipse min(34vw, 148px) 80px at 37% 75px, #0009, #0002 67%, transparent);
+    }
+    .hero-section .season-snapshot { background: none; }
+}
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    body::before, .hero-section::before { display: none; }
+}
