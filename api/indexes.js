@@ -27,7 +27,7 @@ module.exports = async (req, res) => {
     // Check if we should use cached data (market is closed or rate limited)
     const useCache = await shouldUseCache();
     if (useCache) {
-        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v2');
+        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v3');
         if (cachedData) {
             return res.status(200).json(cachedData);
         }
@@ -37,9 +37,6 @@ module.exports = async (req, res) => {
         const indexes = [
             { symbol: 'SPY', name: 'S&P 500' },
             { symbol: 'QQQ', name: 'Nasdaq 100' },
-            { symbol: 'DIA', name: 'Dow Jones' },
-            { symbol: 'BTC-USD', name: 'Bitcoin' },
-            { symbol: 'DX-Y.NYB', name: 'US Dollar' }
         ];
         
         // Get baseline prices using the same method as stocks (Dec 31, 2025)
@@ -143,7 +140,7 @@ module.exports = async (req, res) => {
         // During market hours: 15 minutes (900 seconds)
         // After hours/weekends: 24 hours (86400 seconds)
         const ttlSeconds = isMarketOpen() ? 900 : 86400;
-        await setCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v2', results, ttlSeconds);
+        await setCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v3', results, ttlSeconds);
         
         // Always return results even if some are null
         res.status(200).json(results);
@@ -152,7 +149,7 @@ module.exports = async (req, res) => {
         console.error(error.stack);
         
         // If we have cached data, return it even on error
-        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v2');
+        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v3');
         if (cachedData) {
             return res.status(200).json(cachedData);
         }
@@ -161,8 +158,6 @@ module.exports = async (req, res) => {
         res.status(200).json([
             { symbol: 'SPY', name: 'S&P 500', currentPrice: null, changePercent: null, change1d: null },
             { symbol: 'QQQ', name: 'Nasdaq 100', currentPrice: null, changePercent: null, change1d: null },
-            { symbol: 'DIA', name: 'Dow Jones', currentPrice: null, changePercent: null, change1d: null },
-            { symbol: 'DX-Y.NYB', name: 'US Dollar', currentPrice: null, changePercent: null, change1d: null }
         ]);
     }
 };
