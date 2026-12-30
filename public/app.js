@@ -230,7 +230,8 @@ function miniReturnPlot(series, description, area = false) {
             ${area ? `<path class="mini-return-area" d="${path} L${x(end)} ${zero} L${x(start)} ${zero} Z"/>` : ''}
             <path class="mini-return-zero" d="M4 ${zero} H296"/>
             <path class="mini-return-line" d="${path}"/>
-            <circle class="mini-return-end" cx="${x(last.x)}" cy="${y(last.value)}" r="2.4"/>
+            <!-- A non-scaling round cap stays circular when the plot stretches. -->
+            <path class="mini-return-end" d="M${x(last.x)} ${y(last.value)} h0" stroke="var(--mini-trace)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
         </svg>
     </div>`;
 }
