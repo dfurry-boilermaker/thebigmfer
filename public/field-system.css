@@ -239,6 +239,11 @@ body { font-family: var(--field-sans); }
     .site-header { gap: 0 8px; padding-block: 6px 0; }
     .site-nav { gap: 0 14px; }
     .main-content { padding-top: 10px; gap: 25px; }
+    .main-content > #seasonTransition:not([hidden]) {
+        order: -4;
+        padding-block: 2px;
+        margin-bottom: -13px;
+    }
     .hero-section { display: block; padding: 13px 13px 0; }
     .hero-section::before { background-size: auto; opacity: .65; }
     .front-runner-title { display: none; }
