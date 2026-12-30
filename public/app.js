@@ -334,6 +334,7 @@ function renderDailyPerformance(data) {
     });
     dailyDetails = new Map(ranked.map(pick => [pick.symbol, { ...pick, sessionDate }]));
     renderRankedPicks(chart, ranked, pick => pick.move, {
+        sessionDate,
         empty: '',
         history: () => '<div class="daily-pick-history" aria-live="polite"></div>'
     });
@@ -1580,35 +1581,61 @@ function ytdPickHistory(series, labels) {
     </div>`;
 }
 
-function renderRankedPicks(element, ranked, getReturn, { empty, history }) {
+let performanceBenchmarks = [];
+let refreshYtdRows;
+
+function comparisonRows(picks, getReturn, daily, sessionDate) {
+    const rows = picks.map(pick => ({
+        pick, value: getReturn(pick), kind: isAiManager(pick.manager) ? 'ai' : 'human'
+    }));
+    for (const index of performanceBenchmarks) {
+        const session = index.dailySession;
+        // BTC trades continuously and has no matching US stock session.
+        if (daily && (index.symbol === 'BTC-USD' || !sessionDate ||
+            !Number.isFinite(session?.asOf) || easternSessionDate(session.asOf) !== sessionDate)) continue;
+        const value = daily ? session.returnPct : index.changePercent;
+        if (!Number.isFinite(value)) continue;
+        const symbol = ({'BTC-USD': 'BTC', 'DX-Y.NYB': 'DXY'})[index.symbol] || index.symbol;
+        rows.push({ pick: { symbol, manager: 'Benchmark' }, value, kind: 'benchmark' });
+    }
+    return rows.sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
+}
+
+function renderRankedPicks(element, ranked, getReturn, options) {
+    const { empty, history, sessionDate } = options;
+    const daily = element.id === 'dailyRaceRankings';
+    if (!daily) refreshYtdRows = () => renderRankedPicks(element, ranked, getReturn, options);
     const openPick = element.querySelector('details[open]')?.dataset.symbol;
     if (!ranked.length) {
         element.textContent = empty;
         return;
     }
-
-    const values = ranked.map(getReturn);
-    const available = values.filter(Number.isFinite);
-    const bound = Math.max(1, ...available.map(Math.abs));
-    const position = value => 50 + value / bound * 50;
-    const zero = 50;
-    const group = element.id + "-history";
-    const rows = ranked.map((series, index) => {
-        const value = values[index], end = value === null ? zero : position(value), ticker = escapeHtml(series.symbol);
+    const field = comparisonRows(ranked, getReturn, daily, sessionDate);
+    const bound = Math.max(1, ...field.map(row => Math.abs(row.value ?? 0)));
+    const group = element.id + '-history';
+    const rows = field.map(({ pick: series, value, kind }) => {
+        const ticker = escapeHtml(series.symbol);
+        const delta = (value ?? 0) / bound * 50;
         const color = value < 0 ? 'loss' : 'gain';
+        const badge = kind === 'ai' ? '<small class="model-tag">AI</small>' : '';
+        const body = `
+            <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}${badge}</span><span class="mobile-race-manager">${escapeHtml(series.manager)}</span></span>
+            <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${50 + Math.min(0, delta)}%;--bar-width:${Math.abs(delta)}%"></i></span>
+            <strong class="${color}">${formatSignedPercentValue(value, 2)}</strong>`;
+        if (kind === 'benchmark') return `<li class="race-reference">${body}</li>`;
         const open = series.symbol === openPick ? ' open' : '';
-        return `<li><details name="${group}" data-symbol="${ticker}" data-manager="${escapeHtml(String(series.manager || '').toLowerCase())}"${open}>
-            <summary>
-                <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}</span><span class="mobile-race-manager">${escapeHtml(series.manager)}</span></span>
-                <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${Math.min(zero, end)}%;--bar-width:${Math.abs(end - zero)}%"></i></span>
-                <strong class="${color}">${formatSignedPercentValue(value)}</strong>
-                <span class="mobile-race-chevron" aria-hidden="true"></span>
-            </summary>
+        return `<li class="race-${kind}"><details name="${group}" data-symbol="${ticker}" data-manager="${escapeHtml(String(series.manager || '').toLowerCase())}"${open}>
+            <summary>${body}<span class="mobile-race-chevron" aria-hidden="true"></span></summary>
             ${history(series)}
             ${renderPickThesis(series.thesis)}
         </details></li>`;
     }).join('');
-    element.innerHTML = `<ol role="list" style="--bar-zero:${zero}%">${rows}</ol>`;
+    const refs = field.filter(row => row.kind === 'benchmark');
+    const key = refs.length ? '<span>Benchmarks</span>' + refs.map(({pick, value}) =>
+        `<span>${escapeHtml(pick.symbol)} ${formatSignedPercentValue(value, 2)}</span>`).join('') : '';
+    const aiKey = field.some(row => row.kind === 'ai') ? '<span class="ai-key">AI picks</span>' : '';
+    const legend = key || aiKey ? `<div class="race-key">${key}${aiKey}</div>` : '';
+    element.innerHTML = `${legend}<ol role="list" style="--bar-zero:50%">${rows}</ol>`;
 }
 
 function renderPickThesis(thesis) {
@@ -1752,7 +1779,9 @@ async function loadIndexes() {
             console.log('Unable to cache index data:', error.message);
         }
 
-        renderIndexes(data);
+        performanceBenchmarks = data.filter(index => index?.symbol);
+        renderIndexes(performanceBenchmarks.filter(index => index.symbol !== 'BTC-USD'));
+        refreshYtdRows?.();
         if (window.lastLeaderboardData) {
             renderCompetitionSummary(window.lastLeaderboardData);
         }
