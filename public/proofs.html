@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><title>Trading floor proofs</title>
+<meta name="robots" content="noindex">
+<style>body{margin:0;background:#777}section{display:flex;gap:8px;margin-bottom:12px}iframe{border:none;flex:none;transform-origin:top left}</style>
+<body><script>
+for(const theme of ['dark','light']){
+const row=document.createElement('section');document.body.append(row);
+for(const w of [1440,390]){
+ const f=document.createElement('iframe'); f.width=w;f.height=w===390?844:1060;f.src='/';f.style.zoom=w===390?0.9:0.62;
+ f.onload=()=>{f.contentDocument.documentElement.dataset.theme=theme};
+ row.append(f);
+}}
+</script></body></html>
