@@ -493,3 +493,54 @@ body { font-family: var(--field-sans); }
     color: var(--text-secondary);
 }
 #seasonTransition strong { color: var(--brand-blue); }
+
+/* Use the same columns and zero line for reference rows and expandable picks. */
+:root { --race-index: #205cb0; --race-model: #7540b4; }
+[data-theme="dark"] { --race-index: #78b7ff; --race-model: #c4a1ff; }
+#race .mobile-race-rankings :is(summary, .race-reference) {
+    display: grid;
+    grid-template-columns: clamp(5.4rem, 21vw, 7rem) minmax(0,1fr) 9ch .5rem;
+    align-items: center;
+    gap: clamp(4px, 1.5vw, 8px);
+    min-height: 46px;
+    font-size: .85rem;
+}
+#race .mobile-race-rankings strong { font-size: clamp(.72rem, 2.9vw, .87rem); }
+.race-key {
+    display: flex;
+    gap: 6px 16px;
+    flex-wrap: wrap;
+    padding: 4px 0 12px;
+    border-bottom: var(--rule);
+    font: 650 var(--type-meta)/1.45 var(--field-mono);
+    color: var(--race-index);
+}
+.race-key span { white-space: nowrap; }
+.race-reference { --category: var(--race-index); }
+.race-ai { --category: var(--race-model); }
+#race :is(.race-reference, .race-ai) :is(.mobile-race-ticker, strong),
+#race .race-reference .mobile-race-manager { color: var(--category); }
+#race :is(.race-reference, .race-ai) .mobile-race-track i { background: var(--category); }
+#race .race-ai .mobile-race-track i {
+    background-image: repeating-linear-gradient(120deg, transparent 0 4px, #0003 4px 6px);
+}
+#race .mobile-race-track i { height: 10px; top: 4px; border-radius: 3px; }
+.model-tag {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 3px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font: 700 10px/1.1 var(--field-mono);
+    vertical-align: middle;
+}
+.race-key .ai-key, #draftList .ai-claim :is(strong, span:last-child) { color: var(--race-model); }
+@media (max-width: 480px) {
+    #race .mobile-race-rankings :is(summary, .race-reference) {
+        grid-template-columns: 5rem minmax(0,1fr) 4.5rem .45rem;
+        gap: 4px;
+    }
+    #race .mobile-race-manager { font-size: .72rem; }
+    .race-key { gap: 5px 12px; font-size: .72rem; }
+    .race-key span:first-child { width: 100%; }
+}
