@@ -599,6 +599,7 @@ module.exports = {
     getYTDDividends,
     getDividendPayments,
     buildDividendSummary,
+    getDailySession,
     computeManagerResult,
     isRateLimitError,
     getIntradayData,

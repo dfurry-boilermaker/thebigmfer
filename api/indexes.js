@@ -1,6 +1,7 @@
 const YahooFinance = require('yahoo-finance2').default;
 const yahooFinance = new YahooFinance();
 const { 
+    getDailySession,
     getBaselinePrices, 
     shouldUseCache, 
     getCachedStockData, 
@@ -26,7 +27,7 @@ module.exports = async (req, res) => {
     // Check if we should use cached data (market is closed or rate limited)
     const useCache = await shouldUseCache();
     if (useCache) {
-        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes');
+        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v2');
         if (cachedData) {
             return res.status(200).json(cachedData);
         }
@@ -37,6 +38,7 @@ module.exports = async (req, res) => {
             { symbol: 'SPY', name: 'S&P 500' },
             { symbol: 'QQQ', name: 'Nasdaq 100' },
             { symbol: 'DIA', name: 'Dow Jones' },
+            { symbol: 'BTC-USD', name: 'Bitcoin' },
             { symbol: 'DX-Y.NYB', name: 'US Dollar' }
         ];
         
@@ -77,8 +79,8 @@ module.exports = async (req, res) => {
                 
                 // Get current price - use same logic as stocks endpoint
                 // Prioritize regularMarketPrice (current market price)
-                const currentPrice = currentQuote.regularMarketPrice || currentQuote.price || currentQuote.regularMarketPreviousClose || 0;
-                const previousClose = currentQuote.regularMarketPreviousClose || baselinePrice || currentPrice;
+                const currentPrice = currentQuote.regularMarketPrice || currentQuote.price || 0;
+                const previousClose = currentQuote.regularMarketPreviousClose;
                 
                 if (!currentPrice || currentPrice === 0) {
                     console.error(`${index.symbol}: No valid current price found`);
@@ -102,9 +104,6 @@ module.exports = async (req, res) => {
                 let change1d = null;
                 if (previousClose && previousClose > 0) {
                     change1d = ((currentPrice - previousClose) / previousClose) * 100;
-                } else if (baselinePrice && baselinePrice > 0) {
-                    // Use baseline if previousClose not available (first trading day)
-                    change1d = ((currentPrice - baselinePrice) / baselinePrice) * 100;
                 }
                 
                 // Detailed logging for debugging
@@ -115,7 +114,7 @@ module.exports = async (req, res) => {
                 console.log(`YTD Change: ${ytdChange.toFixed(4)}%`);
                 console.log(`Calculation: (${currentPrice} - ${baselinePrice}) / ${baselinePrice} * 100 = ${ytdChange.toFixed(4)}%`);
                 if (change1d !== null) {
-                    console.log(`1d Change: ${change1d.toFixed(4)}%`);
+                    console.log(`1d Change: ${change1d?.toFixed(4)}%`);
                 }
                 console.log(`==========================================\n`);
                 
@@ -124,6 +123,7 @@ module.exports = async (req, res) => {
                     name: index.name,
                     currentPrice: currentPrice,
                     changePercent: ytdChange,
+                    dailySession: getDailySession(currentQuote),
                     change1d: change1d
                 };
             } catch (error) {
@@ -143,7 +143,7 @@ module.exports = async (req, res) => {
         // During market hours: 15 minutes (900 seconds)
         // After hours/weekends: 24 hours (86400 seconds)
         const ttlSeconds = isMarketOpen() ? 900 : 86400;
-        await setCachedStockData(CACHE_KEYS.CURRENT + ':indexes', results, ttlSeconds);
+        await setCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v2', results, ttlSeconds);
         
         // Always return results even if some are null
         res.status(200).json(results);
@@ -152,7 +152,7 @@ module.exports = async (req, res) => {
         console.error(error.stack);
         
         // If we have cached data, return it even on error
-        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes');
+        const cachedData = await getCachedStockData(CACHE_KEYS.CURRENT + ':indexes:v2');
         if (cachedData) {
             return res.status(200).json(cachedData);
         }
