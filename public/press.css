@@ -82,9 +82,14 @@
         background-size: max(570px, 100%, 66.67lvh) auto;
     }
 }
-/* Keep the browser's default viewport and the footer's original spacing. */
+/* Keep the browser's default viewport. */
 @media screen and ((max-width: 760px) or (pointer: coarse)) {
     html, body { overscroll-behavior-y: none; }
+}
+/* Reserve room for Safari's returning toolbar without changing the page height. */
+@media screen and (max-width: 760px) and (pointer: coarse) {
+    .main-content { padding-bottom: 24px; }
+    .site-footer { padding-block: 14px 92px; }
 }
 /* Pin the crop to the largest viewport. Mobile toolbars change the visible
    height during scroll, which would otherwise rescale the cover image. */
@@ -113,9 +118,17 @@
 }
 @media screen and (max-width: 760px) and (forced-colors: none) {
     :root { --press-strength: .125; }
+    body { position: relative; }
+    /* Fade the print at the document end, independent of toolbar resizing. */
+    body::after {
+        position: absolute;
+        top: auto;
+        height: 92px;
+        background: linear-gradient(transparent, var(--press-paper) 95%);
+    }
     body::before {
         background-position: 65% top;
-        mask-image: none;
+        mask-image: linear-gradient(transparent 5px, #000 48px);
     }
     .hero-section::before {
         /* Keep the trader between the ticker and the percentage, clear of the sparkline. */
