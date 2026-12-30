@@ -39,15 +39,16 @@
         border-color: var(--field-rule);
     }
     .hero-section::before {
-        width: 53%;
-        background: url("press/bell.png") 84% 40% / cover no-repeat;
+        left: 13%;
+        width: 42%;
+        background: url("press/trader.png") 58% 10% / cover no-repeat;
         mix-blend-mode: var(--press-mix);
         opacity: var(--press-hero);
-        mask-image: linear-gradient(90deg, #0001 19%, #0002 55%, #000 76%, #000 87%, transparent 96%);
+        mask-image: linear-gradient(90deg, transparent 4%, #0002 27%, #0009 41%, #000 59%, #000 73%, transparent 91%);
     }
     .hero-copy p { max-width: 59%; text-wrap: balance; }
     .hero-section .season-snapshot {
-        background: linear-gradient(90deg, transparent, var(--press-card) 57%, transparent 86%);
+        background: linear-gradient(90deg, transparent, var(--press-card) 67%, transparent 93%);
     }
     .performance-pane, .week-brief, .insights-section .return-spread,
     .insights-section .indexes-section, .dividend-list, #draftList ol {
@@ -82,10 +83,11 @@
     }
     .hero-section::before {
         /* Keep the trader between the ticker and the percentage, clear of the sparkline. */
+        left: 0;
         width: 100%;
-        background-size: 795px auto;
-        background-position: calc(37% - 360px) -143px;
-        mask-image: radial-gradient(ellipse min(34vw, 148px) 80px at 37% 75px, #0009, #0002 67%, transparent);
+        background-size: 404px auto;
+        background-position: calc(37% - 126px) -5px;
+        mask-image: radial-gradient(ellipse min(34vw, 148px) 80px at 37% 75px, #000b, #0003 62%, transparent);
     }
     .hero-section .season-snapshot { background: none; }
 }
