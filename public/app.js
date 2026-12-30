@@ -1630,11 +1630,8 @@ function renderRankedPicks(element, ranked, getReturn, options) {
             ${renderPickThesis(series.thesis)}
         </details></li>`;
     }).join('');
-    const refs = field.filter(row => row.kind === 'benchmark');
-    const key = refs.length ? '<span>Benchmarks</span>' + refs.map(({pick, value}) =>
-        `<span>${escapeHtml(pick.symbol)} ${formatSignedPercentValue(value, 2)}</span>`).join('') : '';
-    const aiKey = field.some(row => row.kind === 'ai') ? '<span class="ai-key">AI picks</span>' : '';
-    const legend = key || aiKey ? `<div class="race-key">${key}${aiKey}</div>` : '';
+    const legend = field.some(row => row.kind === 'ai')
+        ? '<div class="race-key"><span class="ai-key">AI picks</span></div>' : '';
     element.innerHTML = `${legend}<ol role="list" style="--bar-zero:50%">${rows}</ol>`;
 }
 
