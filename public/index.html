@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#101114">
     <meta name="description" content="The annual stock picking competition. Follow daily and season returns, benchmarks, dividends, and every manager’s pick.">
-    <title>The Big MFer — Stock Competition</title>
+    <title>Bulls and Bastards 2027 — Stock Competition</title>
     <link rel="icon" type="image/webp" href="bull.logo.webp">
     <link rel="apple-touch-icon" href="bull.logo.webp">
     <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="field-system.css">
+    <link rel="stylesheet" href="field-system.css?v=bulls-2027">
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -17,9 +17,9 @@
     <a class="skip-link" href="#top">Skip to the competition</a>
     <div class="container">
         <header class="site-header">
-            <a class="brand" href="#top" aria-label="The Big MFer, back to top">
+            <a class="brand" href="#top" aria-label="Bulls and Bastards 2027, back to top">
                 <span class="brand-mark"><img src="bull.logo.webp" alt="" width="34" height="34"></span>
-                <span class="brand-name">THE BIG <strong>MFER</strong></span>
+                <span class="brand-name">Bulls and Bastards <strong>2027</strong></span>
             </a>
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="#race">The race</a>
@@ -37,6 +37,10 @@
         </header>
 
         <main id="top" class="main-content" tabindex="-1">
+            <div id="seasonTransition" role="status">
+                <strong>2027 season · Pending</strong>
+                <span>Showing 2026 standings</span>
+            </div>
             <section class="hero-section" aria-labelledby="heroTitle">
                 <div class="hero-copy">
                     <span class="eyebrow"><i></i> Season <span data-year></span></span>
@@ -131,10 +135,10 @@
                 <div id="draftList"></div>
             </section>
         </main>
-        <footer class="site-footer"><span>THE BIG MFER · <span data-year></span> SEASON</span><span>For bragging rights, not investment advice.</span></footer>
+        <footer class="site-footer"><span>Bulls and Bastards 2027</span><span>For bragging rights, not investment advice.</span></footer>
     </div>
     <script src="season.js?v=session-clock"></script>
     <script src="draft.js"></script>
-    <script src="app.js?v=session-clock"></script>
+    <script src="app.js?v=bulls-2027"></script>
 </body>
 </html>

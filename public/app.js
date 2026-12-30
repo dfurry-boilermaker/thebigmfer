@@ -27,6 +27,16 @@ function applyTheme(theme) {
     document.getElementById('themeToggle')?.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
 }
 
+function updateSeasonTransition() {
+    const notice = document.getElementById('seasonTransition');
+    if (!notice) return;
+    const beforeNewYear = competitionSeason.marketClock(Date.now()).date < '2027-01-01';
+    notice.hidden = competitionSeason.year >= 2027 && !beforeNewYear;
+    notice.querySelector('span').hidden = competitionSeason.year !== 2026;
+    if (beforeNewYear && competitionSeason.year >= 2027) setTimeout(updateSeasonTransition, 30000);
+}
+updateSeasonTransition();
+
 // Initialize theme on page load
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
@@ -36,7 +46,6 @@ document.addEventListener('DOMContentLoaded', () => {
         themeToggle.addEventListener('click', toggleTheme);
     }
     document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
-    document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
 });
 
 // Load Leaderboard
