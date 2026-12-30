@@ -82,9 +82,20 @@
         background-size: max(570px, 100%, 66.67lvh) auto;
     }
 }
+/* Let the print reach the screen edges while keeping controls in the safe area. */
+@media screen and ((max-width: 760px) or (pointer: coarse)) {
+    html, body { overscroll-behavior-y: none; }
+    body {
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-left: env(safe-area-inset-left, 0px);
+        padding-right: env(safe-area-inset-right, 0px);
+    }
+    .site-footer { padding-bottom: max(32px, env(safe-area-inset-bottom, 0px)); }
+}
 /* Pin the crop to the largest viewport. Mobile toolbars change the visible
    height during scroll, which would otherwise rescale the cover image. */
 @media screen and (forced-colors: none) and ((max-width: 760px) or (pointer: coarse)) {
+    html { background-color: var(--press-paper); }
     body::before {
         bottom: auto;
         height: 100vh;
@@ -94,6 +105,16 @@
         background-blend-mode: var(--press-mix);
         mix-blend-mode: normal;
         transform: translate3d(0, 0, 0);
+    }
+    /* Only the fade follows the browser bars. Keep it behind all page content. */
+    body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background: linear-gradient(to bottom, var(--press-paper) 5px, transparent 48px,
+            transparent calc(100% - 48px), var(--press-paper) calc(100% - 5px));
     }
 }
 @media screen and (max-width: 760px) and (forced-colors: none) {
@@ -113,5 +134,5 @@
     .hero-section .season-snapshot { background: none; }
 }
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
-    body::before, .hero-section::before { display: none; }
+    body::before, body::after, .hero-section::before { display: none; }
 }
