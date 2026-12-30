@@ -82,15 +82,9 @@
         background-size: max(570px, 100%, 66.67lvh) auto;
     }
 }
-/* Let the print reach the screen edges while keeping controls in the safe area. */
+/* Keep the browser's default viewport and the footer's original spacing. */
 @media screen and ((max-width: 760px) or (pointer: coarse)) {
     html, body { overscroll-behavior-y: none; }
-    body {
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-left: env(safe-area-inset-left, 0px);
-        padding-right: env(safe-area-inset-right, 0px);
-    }
-    .site-footer { padding-bottom: max(32px, env(safe-area-inset-bottom, 0px)); }
 }
 /* Pin the crop to the largest viewport. Mobile toolbars change the visible
    height during scroll, which would otherwise rescale the cover image. */
