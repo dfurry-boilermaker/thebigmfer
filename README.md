@@ -2,7 +2,7 @@
 
 Real-time stock competition tracker with YTD performance, interactive charts, and manager analyses.
 
-**Live Demo:** https://thebigmotherfucker.com
+**Live Demo:** https://bullsandbastards.com
 
 ## Quick Start
 
