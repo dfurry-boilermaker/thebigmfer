@@ -1,3 +1,7 @@
+function isAiManager(name) {
+    return /^(chatgpt|gemini|grok|claude)$/i.test(String(name).trim());
+}
+
 // Array order in the published ledger is the commissioner's confirmed call order.
 function confirmedClaims(entries) {
     const taken = new Set();
@@ -39,6 +43,10 @@ async function loadDraft() {
                 const cell = document.createElement(tag);
                 cell.textContent = value;
                 row.append(cell);
+            }
+            if (isAiManager(manager)) {
+                row.classList.add('ai-claim');
+                row.lastElementChild.textContent = manager + ' · AI';
             }
             list.append(row);
         });
