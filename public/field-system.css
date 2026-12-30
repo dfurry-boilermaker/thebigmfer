@@ -1,4 +1,4 @@
-/* Big MFer / Field system. Layout primitives and stock data remain in the existing app. */
+/* Bulls and Bastards 2027 / Field system. Layout primitives and stock data remain in the existing app. */
 :root {
     color-scheme: light;
     --bg-primary: #e9ebed;
@@ -71,7 +71,11 @@ body { font-family: var(--field-sans); }
 .site-header { gap: 18px; padding-block: 12px; }
 .brand-mark { width: 35px; height: 35px; border-radius: 3px; }
 .brand-mark img { width: 31px; height: 31px; }
-.brand-name { font-weight: 850; font-size: .87rem; letter-spacing: .025em; }
+.brand-name { font-weight: 850; font-size: .87rem; letter-spacing: -.015em; }
+.brand-name strong { font-family: var(--field-mono); color: var(--brand-blue); }
+@media (max-width: 355px), (min-width: 761px) and (max-width: 850px) {
+    .brand-name { font-size: .76rem; }
+}
 .site-nav { gap: clamp(14px, 2.1vw, 30px); }
 .site-nav a { font: 600 var(--type-meta)/1.2 var(--field-mono); text-transform: uppercase; letter-spacing: .025em; }
 .theme-toggle { min-width: 44px; min-height: 44px; }
