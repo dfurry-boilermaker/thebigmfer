@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', () => {
         themeToggle.addEventListener('click', toggleTheme);
     }
     document.querySelectorAll('[data-year]').forEach(el => el.textContent = competitionSeason.year);
-    document.title = `The Big MFer — ${competitionSeason.year} Stock Competition`;
 });
 
 // Load Leaderboard
