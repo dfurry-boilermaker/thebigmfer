@@ -122,7 +122,10 @@ async function loadLeaderboard() {
         }
         
         const mobileLeader = document.getElementById('mobileLeader');
-        if (!mobileLeader.dataset.loaded) mobileLeader.textContent = 'Standings are temporarily unavailable.';
+        if (!mobileLeader.dataset.loaded) {
+            mobileLeader.textContent = 'Standings are temporarily unavailable.';
+            if (typeof themeBoard !== 'undefined') themeBoard.update([]);
+        }
     }
 }
 
@@ -295,6 +298,7 @@ function renderCompetitionSummary(data) {
     renderDailyPerformance(data);
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
     if (!hasChartHistory(window.lastChartData)) showYtdFallback(data);
+    if (typeof themeBoard !== 'undefined') themeBoard.update(data);
 }
 
 // Use the same ranked rows in both views, but compare daily quotes only within one New York session.

@@ -101,8 +101,9 @@ async function loadDraft() {
         });
         document.getElementById('draftList').replaceChildren(list);
         status.hidden = true;
+        return claims;
     } catch {
         status.textContent = 'Pick claims are temporarily unavailable. Check again before calling a ticker.';
     }
 }
-loadDraft();
+const draftClaims = loadDraft();
