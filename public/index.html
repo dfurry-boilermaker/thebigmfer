@@ -28,7 +28,7 @@
     <link rel="stylesheet" href="styles.css?v=wheel-1">
     <link rel="stylesheet" href="field-system.css?v=manager-names-1">
     <link rel="stylesheet" href="press.css?v=mobile-footer-3">
-    <link rel="stylesheet" href="themes.css?v=1">
+    <link rel="stylesheet" href="themes.css?v=2">
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -43,8 +43,8 @@
             <nav class="site-nav" aria-label="Main navigation">
                 <a href="#race" aria-label="The race"><span class="nav-prefix">The&nbsp;</span>race</a>
                 <a href="#daily-performance" id="dailyPerformanceLink">Daily</a>
-                <a href="#themes">Themes</a>
                 <a href="#insights">Insights</a>
+                <a href="#themes">Themes</a>
                 <a href="#dividends-section">Dividends</a>
                 <a href="#draft" id="draftLink" aria-label="2027 picks" hidden><span class="nav-prefix">2027&nbsp;</span>picks</a>
             </nav>
@@ -115,41 +115,8 @@
 
             </div>
 
-            <section id="themes" aria-labelledby="themesTitle">
-                <div class="section-heading editorial-heading">
-                    <div>
-                        <span class="section-code" aria-hidden="true">02 / The field</span>
-                        <h2 id="themesTitle">Themes &amp; industries</h2>
-                    </div>
-                    <div class="group-switch" role="group" aria-label="Season for themes and industries">
-                        <button type="button" data-roster="active" aria-pressed="true"><span data-year></span></button>
-                        <button type="button" data-roster="draft" aria-pressed="false" hidden>2027</button>
-                    </div>
-                </div>
-                <div class="group-board">
-                    <div class="group-toolbar">
-                        <div class="group-switch" role="group" aria-label="Group picks by">
-                            <button type="button" data-group="theme" aria-pressed="true">Themes</button>
-                            <button type="button" data-group="industry" aria-pressed="false">Industries</button>
-                        </div>
-                        <span class="group-metric">Avg. YTD return</span>
-                    </div>
-                    <div id="groupRows"><p class="loading">Loading picks…</p></div>
-                    <div class="group-foot" role="status"></div>
-                </div>
-            </section>
-
-            <section id="weeklyRecap" class="week-brief" aria-labelledby="weekBriefTitle" hidden>
-                <header class="week-brief-heading">
-                    <h2 id="weekBriefTitle">This Week</h2>
-                    <span>Race recap</span>
-                </header>
-                <ul class="week-brief-list" id="weekBriefItems" role="list"></ul>
-            </section>
-
-
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">02 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
                         <h3 id="returnSpreadTitle" class="return-spread-sr">YTD return spread</h3>
@@ -187,6 +154,39 @@
                         <h3>Market benchmarks</h3>
                         <div id="indexes" class="indexes"><div class="loading">Loading market data…</div></div>
                     </div>
+                </div>
+            </section>
+
+            <section id="weeklyRecap" class="week-brief" aria-labelledby="weekBriefTitle" hidden>
+                <header class="week-brief-heading">
+                    <h2 id="weekBriefTitle">This Week</h2>
+                    <span>Race recap</span>
+                </header>
+                <ul class="week-brief-list" id="weekBriefItems" role="list"></ul>
+            </section>
+
+
+            <section id="themes" aria-labelledby="themesTitle">
+                <div class="section-heading editorial-heading">
+                    <div>
+                        <span class="section-code" aria-hidden="true">03 / The field</span>
+                        <h2 id="themesTitle">Themes &amp; industries</h2>
+                    </div>
+                    <div class="group-switch" role="group" aria-label="Season for themes and industries">
+                        <button type="button" data-roster="active" aria-pressed="true"><span data-year></span></button>
+                        <button type="button" data-roster="draft" aria-pressed="false" hidden>2027</button>
+                    </div>
+                </div>
+                <div class="group-board">
+                    <div class="group-toolbar">
+                        <div class="group-switch" role="group" aria-label="Group picks by">
+                            <button type="button" data-group="theme" aria-pressed="true">Themes</button>
+                            <button type="button" data-group="industry" aria-pressed="false">Industries</button>
+                        </div>
+                        <span class="group-metric">Avg. YTD return</span>
+                    </div>
+                    <div id="groupRows"><p class="loading">Loading picks…</p></div>
+                    <div class="group-foot" role="status"></div>
                 </div>
             </section>
 
