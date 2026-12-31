@@ -204,7 +204,7 @@ function getBenchmarkYtd(symbol = 'SPY') {
 }
 
 // Keep the HTML axis labels and the SVG guides on the same vertical coordinates.
-function miniReturnPlot(series, description, area = false) {
+function miniReturnPlot(series, description, { area = false, formatX } = {}) {
     const start = series[0].x, end = series[series.length - 1].x;
     const values = series.map(point => point.value);
     const min = Math.min(0, ...values), max = Math.max(0, ...values);
@@ -224,6 +224,26 @@ function miniReturnPlot(series, description, area = false) {
         return `${value < 0 ? '−' : '+'}${number}%`;
     };
     const highLabel = axisLabel(high), lowLabel = axisLabel(low);
+    // Pick real observations near each division, using the same scale as the trace.
+    const ticks = [];
+    if (formatX) {
+        const seen = new Set();
+        for (const fraction of start === end ? [0.5] : [0, 1, 0.5, 0.25, 0.75]) {
+            const target = start + (end - start) * fraction;
+            const point = series.reduce((a, b) => Math.abs(b.x - target) < Math.abs(a.x - target) ? b : a);
+            if (Math.abs(point.x - target) > (end - start) * 0.05) continue;
+            const label = formatX(point.x);
+            if (!label || seen.has(label)) continue;
+            seen.add(label);
+            const kind = fraction === 0 ? 'start' : fraction === 1 ? 'end' :
+                fraction === 0.5 ? 'middle' : 'quarter';
+            ticks.push({ label, kind, left: x(point.x) / 3 });
+        }
+        ticks.sort((a, b) => a.left - b.left);
+    }
+    const axis = ticks.length ? `<div class="mini-time-axis" aria-hidden="true">
+        ${ticks.map(t => `<span class="tick-${t.kind}" style="left:${t.left}%">${escapeHtml(t.label)}</span>`).join('')}
+    </div>` : '';
     return `<div class="mini-return-plot" role="img" aria-label="${description}. Y-axis from ${lowLabel} to ${highLabel}. Dashed line is 0%.">
         <div class="mini-return-axis" aria-hidden="true">
             <span>${highLabel}</span><span>${lowLabel}</span>
@@ -236,6 +256,7 @@ function miniReturnPlot(series, description, area = false) {
             <!-- A non-scaling round cap stays circular when the plot stretches. -->
             <path class="mini-return-end" d="M${x(last.x)} ${y(last.value)} h0" stroke="var(--mini-trace)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
         </svg>
+        ${axis}
     </div>`;
 }
 
@@ -248,7 +269,7 @@ function leaderTrend(history, leader) {
     const date = time => new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
     const start = date(series[0].x), end = date(series[series.length - 1].x);
     return `<figure class="leader-trend">
-        ${miniReturnPlot(series, `${escapeHtml(leader.symbol)} price return from ${start} through ${end}`, true)}
+        ${miniReturnPlot(series, `${escapeHtml(leader.symbol)} price return from ${start} through ${end}`, { area: true })}
         <figcaption><span>${start}</span><span>Price return</span><span>${end}</span></figcaption>
     </figure>`;
 }
@@ -760,8 +781,8 @@ async function loadIntradayChart(detail) {
         else points.push({ x: quoteAt, value: pick.move });
         const label = `${easternTime.format(points[0].x)} to ${easternTime.format(points.at(-1).x)} ET`;
         panel.innerHTML = `<div class="mobile-race-history">
-            <span>${label} · dashed line is the previous close</span>
-            ${miniReturnPlot(points, `${escapeHtml(pick.symbol)} regular-session price change`)}
+            <span>ET · dashed line is the previous close</span>
+            ${miniReturnPlot(points, `${escapeHtml(pick.symbol)} regular-session price change, ${label}`, { formatX: easternTime.format })}
         </div>`;
         panel.dataset.loaded = 'true';
     } catch {
@@ -1481,7 +1502,7 @@ function renderYtdPerformance(chartData, currentData) {
     filteredTimestamps.forEach((ts, idx) => {
         const date = new Date(ts);
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        indexToDateLabel.set(idx, `${monthNames[date.getMonth()]} ${date.getDate()}`);
+        indexToDateLabel.set(idx, `${monthNames[date.getUTCMonth()]} ${date.getUTCDate()}`);
     });
     
     const seriesByPick = chartData.data.map(stock => {
@@ -1530,7 +1551,7 @@ function renderYtdPerformance(chartData, currentData) {
                             timestampToIndex.set(ts, i);
                             const date = new Date(ts);
                             const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-                            indexToDateLabel.set(i, `${monthNames[date.getMonth()]} ${date.getDate()}`);
+                            indexToDateLabel.set(i, `${monthNames[date.getUTCMonth()]} ${date.getUTCDate()}`);
                         }
                     });
                     tradingDayIndex = timestampToIndex.get(timestamp);
@@ -1586,8 +1607,8 @@ function ytdPickHistory(series, labels) {
     const start = labels.get(values[0].x), end = labels.get(values[values.length - 1].x);
     const dates = start && end ? (start === end ? start : start + ' to ' + end) : 'Season to date';
     return `<div class="mobile-race-history">
-        <span>${escapeHtml(dates)} · dashed line is 0%</span>
-        ${miniReturnPlot(values, `${escapeHtml(series.symbol)} year-to-date price history`)}
+        <span>Year to date · dashed line is 0%</span>
+        ${miniReturnPlot(values, `${escapeHtml(series.symbol)} year-to-date price history, ${escapeHtml(dates)}`, { formatX: x => labels.get(x) })}
     </div>`;
 }
 
