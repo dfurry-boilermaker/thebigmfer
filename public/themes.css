@@ -1,6 +1,10 @@
-/* Keep the field directly below Performance on tablets as well as phones. */
+/* Match the dashboard's order on tablets and keep the field before dividends. */
+@media (max-width: 900px) {
+    #insights { order: 0; }
+    #themes { order: 2; }
+}
 @media (min-width: 761px) and (max-width: 900px) {
-    #themes { order: 1; }
+    #insights { order: 1; }
 }
 @media (max-width: 460px) {
     .site-nav .nav-prefix { display: none; }
