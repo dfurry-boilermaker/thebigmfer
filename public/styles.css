@@ -2690,6 +2690,30 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     align-items: center;
     gap: clamp(12px, 3vw, 36px);
 }
+.return-wheel { margin: 0; min-width: 0; grid-column: 1 / -1; }
+.return-wheel svg { display: block; width: min(100%, 490px); margin: auto; overflow: visible; }
+.return-wheel path.gain, .return-wheel-legend .gain { fill: var(--color-positive); background: var(--color-positive); }
+.return-wheel path.loss, .return-wheel-legend .loss { fill: var(--color-negative); background: var(--color-negative); }
+.return-wheel path.flat { fill: none; stroke: var(--text-secondary); stroke-width: 4; }
+.return-wheel-guide { fill: none; stroke: var(--text-tertiary); stroke-width: 1; opacity: .40; }
+.return-wheel-zero { stroke: var(--text-primary); stroke-width: 1.6; stroke-dasharray: 4 5; opacity: .8; }
+.return-wheel-ticker, .return-wheel-center, .return-wheel-subtitle { text-anchor: middle; fill: var(--text-primary); }
+.return-wheel-ticker { font: 700 17px var(--field-mono); }
+.return-wheel-center { font: 700 26px var(--field-mono); }
+.return-wheel-subtitle { fill: var(--text-secondary); font: 650 10px var(--field-mono); letter-spacing: 2px; }
+.return-wheel figcaption { display: flex; justify-content: center; gap: 7px 16px; flex-wrap: wrap; color: var(--text-secondary); font-size: .74rem; }
+.return-wheel-legend { display: inline-flex; align-items: center; gap: 5px; }
+.return-wheel-legend i { display: block; width: 9px; height: 9px; border-radius: 2px; }
+.return-wheel-legend .zero { height: 0; width: 14px; border-top: 2px dashed var(--text-secondary); border-radius: 0; }
+.return-wheel-summary { flex: 0 0 100%; text-align: center; font-size: .82rem; }
+.return-wheel-summary strong { color: var(--text-primary); font-weight: 700; }
+@media (min-width: 1120px) {
+    .return-spread-body { grid-template-columns: minmax(0, 1.35fr) minmax(260px, .85fr) minmax(0, 1fr); gap: 24px; }
+    .return-wheel { grid-column: auto; }
+}
+@media (max-width: 760px) {
+    .return-wheel-ticker { font-size: 18px; }
+}
 .spread-panel { min-width: 0; touch-action: pan-y pinch-zoom; container-type: inline-size; }
 .spread-header, .spread-range { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .spread-caption {
