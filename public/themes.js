@@ -81,7 +81,7 @@ function createThemeBoard(root, claims) {
         const items = members.map(p => `
             <li>
                 <strong>${escapeHtml(p.symbol)}</strong>
-                <span>${modelLogo(p.name)}${escapeHtml(p.name || '')}</span>
+                <span>${managerLabel(p.name)}</span>
                 <span class="group-cross">${escapeHtml(dimension === 'theme' ? p.industry : p.theme)}</span>
                 ${preseason ? '' : `<b class="group-number ${tone(p.value)}">${percent(p.value)}</b>`}
             </li>`).join('');

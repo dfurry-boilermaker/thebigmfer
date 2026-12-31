@@ -95,7 +95,7 @@ async function loadDraft() {
             }
             if (isAiManager(manager)) {
                 row.classList.add('ai-claim');
-                row.lastElementChild.insertAdjacentHTML('afterbegin', modelLogo(manager));
+                row.lastElementChild.insertAdjacentHTML('beforeend', modelLogo(manager));
             }
             list.append(row);
         });
