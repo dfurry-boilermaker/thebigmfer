@@ -95,14 +95,15 @@ async function loadDraft() {
             }
             if (isAiManager(manager)) {
                 row.classList.add('ai-claim');
-                row.lastElementChild.insertAdjacentHTML('afterbegin', modelLogo(manager));
+                row.lastElementChild.insertAdjacentHTML('beforeend', modelLogo(manager));
             }
             list.append(row);
         });
         document.getElementById('draftList').replaceChildren(list);
         status.hidden = true;
+        return claims;
     } catch {
         status.textContent = 'Pick claims are temporarily unavailable. Check again before calling a ticker.';
     }
 }
-loadDraft();
+const draftClaims = loadDraft();

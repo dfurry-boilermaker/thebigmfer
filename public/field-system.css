@@ -547,8 +547,8 @@ svg.ai-logo {
     width: 1.15em;
     height: 1.15em;
     vertical-align: -.2em;
-    margin-inline-end: .32em;
+    margin-inline-start: .32em;
     color: var(--text-primary);
 }
 #draftList .ai-logo { width: 1.25em; height: 1.25em; }
-#race .race-ai .mobile-race-manager { white-space: nowrap; }
+.ai-name, #draftList .ai-claim > span:last-child { white-space: nowrap; }

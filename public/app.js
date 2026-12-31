@@ -122,7 +122,10 @@ async function loadLeaderboard() {
         }
         
         const mobileLeader = document.getElementById('mobileLeader');
-        if (!mobileLeader.dataset.loaded) mobileLeader.textContent = 'Standings are temporarily unavailable.';
+        if (!mobileLeader.dataset.loaded) {
+            mobileLeader.textContent = 'Standings are temporarily unavailable.';
+            if (typeof themeBoard !== 'undefined') themeBoard.update([]);
+        }
     }
 }
 
@@ -273,7 +276,7 @@ function renderSeasonSummary(data) {
     mobile.dataset.loaded = 'true';
     mobile.innerHTML = `
         <div class="leader-score"><div><strong class="leader-symbol">${escapeHtml(leader.symbol)}</strong>
-            <span class="leader-manager">${modelLogo(leader.name)}${escapeHtml(leader.name)}</span></div>
+            <span class="leader-manager">${managerLabel(leader.name)}</span></div>
             <div class="leader-return"><strong>${formatSignedPercentValue(leader.changePercent)}</strong><span>YTD return</span></div></div>
         ${leaderTrend(history, leader)}
         <div class="leader-foot"><span>${gap === null ? 'Only ranked pick' : gap === 0 ? 'Tied with ' + escapeHtml(ranked[1].symbol) : '<b>' + gap.toFixed(1) + ' pts</b> ahead of ' + escapeHtml(ranked[1].symbol)}</span>
@@ -281,7 +284,7 @@ function renderSeasonSummary(data) {
 
     snapshot.innerHTML = `
         <span class="snapshot-label">At a glance</span>
-        <div class="snapshot-leader"><span>Leader</span><strong>${modelLogo(leader.name)}${escapeHtml(leader.name)}</strong></div>
+        <div class="snapshot-leader"><span>Leader</span><strong>${managerLabel(leader.name)}</strong></div>
         <div class="snapshot-metrics">
             <div><span>Lead over #2</span><strong>${gap === null ? '—' : gap.toFixed(1) + ' pts'}</strong></div>
             <div><span>Field median</span><strong>${formatSignedPercentValue(median)}</strong></div>
@@ -295,6 +298,7 @@ function renderCompetitionSummary(data) {
     renderDailyPerformance(data);
     if (Array.isArray(data) && data.length) renderSeasonSummary(data);
     if (!hasChartHistory(window.lastChartData)) showYtdFallback(data);
+    if (typeof themeBoard !== 'undefined') themeBoard.update(data);
 }
 
 // Use the same ranked rows in both views, but compare daily quotes only within one New York session.
@@ -790,6 +794,12 @@ function escapeHtml(text) {
 // Detect the scaffold text from managers.json.example so it never renders as a real thesis
 function isPlaceholderAnalysis(text) {
     return typeof text === 'string' && /^your analysis here/i.test(text.trim());
+}
+
+function managerLabel(name) {
+    const text = escapeHtml(name || '');
+    const logo = modelLogo(name);
+    return logo ? `<span class="ai-name">${text}${logo}</span>` : text;
 }
 
 function prefersReducedMotion() {
@@ -1618,7 +1628,7 @@ function renderRankedPicks(element, ranked, getReturn, options) {
         const color = value < 0 ? 'loss' : 'gain';
         const badge = kind === 'ai' ? '<small class="model-tag">AI</small>' : '';
         const body = `
-            <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}${badge}</span><span class="mobile-race-manager">${modelLogo(series.manager)}${escapeHtml(series.manager)}</span></span>
+            <span class="mobile-race-identity"><span class="mobile-race-ticker">${ticker}${badge}</span><span class="mobile-race-manager">${managerLabel(series.manager)}</span></span>
             <span class="mobile-race-track" aria-hidden="true"><i class="${color}" style="--bar-start:${50 + Math.min(0, delta)}%;--bar-width:${Math.abs(delta)}%"></i></span>
             <strong class="${color}">${formatSignedPercentValue(value, 2)}</strong>`;
         if (kind === 'benchmark') return `<li class="race-reference">${body}</li>`;
@@ -1831,8 +1841,8 @@ function createReturnSpread(container) {
         note.textContent = picks.length ? 'Only one pick has a YTD return so far.' :
             'The chart appears when year-to-date returns are available.';
         const rows = picks.map((pick, i) => {
-            const label = escapeHtml(pick.name ? `${pick.name} (${pick.symbol})` : pick.symbol);
-            const name = modelLogo(pick.name) + label;
+            const symbol = escapeHtml(pick.symbol);
+            const name = pick.name ? `${managerLabel(pick.name)} (${symbol})` : symbol;
             const control = picks.length > 3 ? `<button type="button" data-index="${i}">${name}</button>` : name;
             const color = pick.changePercent > 0 ? 'gain' : pick.changePercent < 0 ? 'loss' : '';
             return `<tr><th scope="row">${control}</th><td class="${color}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`;
@@ -2007,7 +2017,7 @@ function renderDividends(data) {
 
         return `<details class="dividend-disclosure" name="dividend-payouts">
             <summary class="dividend-score-row">
-                <span class="dividend-pick-name"><strong>${escapeHtml(pick.symbol)}</strong><span>${modelLogo(pick.name)}${escapeHtml(pick.name)}</span></span>
+                <span class="dividend-pick-name"><strong>${escapeHtml(pick.symbol)}</strong><span>${managerLabel(pick.name)}</span></span>
                 <span class="dividend-impact">${points}</span>
                 <span class="dividend-paid">${cash.format(pick.totalPerShare)} / share</span>
                 <span class="dividend-arrow" aria-hidden="true"></span>

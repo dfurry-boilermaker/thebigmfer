@@ -26,8 +26,9 @@
     <meta name="twitter:image" content="https://bullsandbastards.com/trader-share.jpg">
     <meta name="twitter:image:alt" content="A black-and-white dithered portrait of a trader pointing across the stock exchange floor.">
     <link rel="stylesheet" href="styles.css?v=spread-1">
-    <link rel="stylesheet" href="field-system.css?v=spread-1">
+    <link rel="stylesheet" href="field-system.css?v=manager-names-1">
     <link rel="stylesheet" href="press.css?v=mobile-footer-3">
+    <link rel="stylesheet" href="themes.css?v=1">
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -40,11 +41,12 @@
                 <span class="brand-name">Bulls and Bastards <strong>2027</strong></span>
             </a>
             <nav class="site-nav" aria-label="Main navigation">
-                <a href="#race">The race</a>
+                <a href="#race" aria-label="The race"><span class="nav-prefix">The&nbsp;</span>race</a>
                 <a href="#daily-performance" id="dailyPerformanceLink">Daily</a>
+                <a href="#themes">Themes</a>
                 <a href="#insights">Insights</a>
                 <a href="#dividends-section">Dividends</a>
-                <a href="#draft" id="draftLink" hidden>2027 picks</a>
+                <a href="#draft" id="draftLink" aria-label="2027 picks" hidden><span class="nav-prefix">2027&nbsp;</span>picks</a>
             </nav>
             <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light and dark theme">
                 <span class="theme-toggle-track"><span class="theme-toggle-handle">
@@ -113,6 +115,30 @@
 
             </div>
 
+            <section id="themes" aria-labelledby="themesTitle">
+                <div class="section-heading editorial-heading">
+                    <div>
+                        <span class="section-code" aria-hidden="true">02 / The field</span>
+                        <h2 id="themesTitle">Themes &amp; industries</h2>
+                    </div>
+                    <div class="group-switch" role="group" aria-label="Season for themes and industries">
+                        <button type="button" data-roster="active" aria-pressed="true"><span data-year></span></button>
+                        <button type="button" data-roster="draft" aria-pressed="false" hidden>2027</button>
+                    </div>
+                </div>
+                <div class="group-board">
+                    <div class="group-toolbar">
+                        <div class="group-switch" role="group" aria-label="Group picks by">
+                            <button type="button" data-group="theme" aria-pressed="true">Themes</button>
+                            <button type="button" data-group="industry" aria-pressed="false">Industries</button>
+                        </div>
+                        <span class="group-metric">Avg. YTD return</span>
+                    </div>
+                    <div id="groupRows"><p class="loading">Loading picks…</p></div>
+                    <div class="group-foot" role="status"></div>
+                </div>
+            </section>
+
             <section id="weeklyRecap" class="week-brief" aria-labelledby="weekBriefTitle" hidden>
                 <header class="week-brief-heading">
                     <h2 id="weekBriefTitle">This Week</h2>
@@ -123,7 +149,7 @@
 
 
             <section id="insights" class="insights-section" aria-labelledby="insightsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">02 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
                         <h3 id="returnSpreadTitle" class="return-spread-sr">YTD return spread</h3>
@@ -164,12 +190,12 @@
             </section>
 
             <section id="dividends-section" class="dividends-section" aria-labelledby="dividendsTitle">
-                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">03 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
+                <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">04 / Cash returns</span><h2 id="dividendsTitle">Dividends</h2></div></div>
                 <div id="dividends" class="dividends"><div class="loading">Loading dividend data…</div></div>
             </section>
             <section id="draft" aria-labelledby="draftTitle" hidden>
                 <div class="section-heading editorial-heading">
-                    <div><span class="section-code" aria-hidden="true">04 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
+                    <div><span class="section-code" aria-hidden="true">05 / Next season</span><h2 id="draftTitle">2027 pick claims</h2></div>
                     <span id="claimCount"></span>
                 </div>
                 <p class="section-description">First call gets the ticker. Confirmed picks appear in call order.</p>
@@ -180,7 +206,8 @@
         <footer class="site-footer"><span>Bulls and Bastards 2027</span><span>For bragging rights, not investment advice.</span></footer>
     </div>
     <script src="season.js?v=session-clock"></script>
-    <script src="draft.js?v=model-logos-1"></script>
-    <script src="app.js?v=spread-1"></script>
+    <script src="draft.js?v=groups-1"></script>
+    <script src="themes.js?v=1"></script>
+    <script src="app.js?v=groups-1"></script>
 </body>
 </html>
