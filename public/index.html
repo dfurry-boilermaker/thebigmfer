@@ -25,8 +25,8 @@
     <meta name="twitter:description" content="One pick per manager. One year to beat the field. Follow the standings, returns and investment theses.">
     <meta name="twitter:image" content="https://bullsandbastards.com/trader-share.jpg">
     <meta name="twitter:image:alt" content="A black-and-white dithered portrait of a trader pointing across the stock exchange floor.">
-    <link rel="stylesheet" href="styles.css">
-    <link rel="stylesheet" href="field-system.css?v=model-logos-1">
+    <link rel="stylesheet" href="styles.css?v=spread-1">
+    <link rel="stylesheet" href="field-system.css?v=spread-1">
     <link rel="stylesheet" href="press.css?v=mobile-footer-3">
     <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
     <script defer src="/_vercel/insights/script.js"></script>
@@ -126,9 +126,34 @@
                 <div class="section-heading editorial-heading"><div><span class="section-code" aria-hidden="true">02 / Market context</span><h2 id="insightsTitle">Benchmarks &amp; statistics</h2></div></div>
                 <div class="insights-grid">
                     <section id="return-spread" class="return-spread" aria-labelledby="returnSpreadTitle">
-                        <h3 id="returnSpreadTitle">YTD return spread</h3>
+                        <h3 id="returnSpreadTitle" class="return-spread-sr">YTD return spread</h3>
                         <div id="returnSpread" class="return-spread-body">
-                            <p class="loading">Loading year-to-date returns…</p>
+                            <p class="return-spread-note">Loading year-to-date returns…</p>
+                            <div class="spread-panel" hidden>
+                                <div class="spread-header">
+                                    <div>
+                                        <div class="spread-caption"><span data-year></span> / YTD returns</div>
+                                        <h4 class="spread-title" aria-live="polite"></h4>
+                                    </div>
+                                    <div class="spread-controls">
+                                        <button type="button" class="spread-previous" aria-label="Previous place">←</button>
+                                        <button type="button" class="spread-next" aria-label="Next place">→</button>
+                                    </div>
+                                </div>
+                                <div class="spread-range"></div>
+                                <div class="spread-plot"></div>
+                                <div class="spread-labels"></div>
+                                <p class="spread-description return-spread-sr" aria-live="polite"></p>
+                            </div>
+                            <div class="return-spread-details" hidden>
+                                <div class="return-spread-table-wrap" tabindex="0" role="region" aria-label="Exact YTD returns">
+                                    <table class="return-spread-table">
+                                        <caption class="return-spread-sr">Exact YTD returns, highest to lowest</caption>
+                                        <thead><tr><th scope="col">Pick</th><th scope="col">YTD return</th></tr></thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                     </section>
                     <div class="indexes-section">
@@ -156,6 +181,6 @@
     </div>
     <script src="season.js?v=session-clock"></script>
     <script src="draft.js?v=model-logos-1"></script>
-    <script src="app.js?v=mobile-edges-1"></script>
+    <script src="app.js?v=spread-1"></script>
 </body>
 </html>
