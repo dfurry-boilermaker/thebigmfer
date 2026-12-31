@@ -1673,8 +1673,19 @@ function spreadOrdinal(n) {
     return n + suffix;
 }
 
-// Both scales run from lowest to highest. Offset crowded dots vertically
-// so their horizontal position always represents the actual return.
+// Keep the two or three highlighted dots on their axis. Only separate
+// markers that would overlap, leaving the return data untouched.
+function spreadMarkers(xs, gap, width) {
+    const span = (xs.length - 1) * gap;
+    const end = xs[xs.length - 1];
+    if (end - xs[0] < span) {
+        const start = Math.max(7, Math.min(width - 7 - span, (xs[0] + end - span) / 2));
+        return xs.map((_, i) => start + i * gap);
+    }
+    if (xs.length === 3) xs[1] = Math.min(end - gap, Math.max(xs[0] + gap, xs[1]));
+    return xs;
+}
+
 function spreadPlot(picks, group, width) {
     const compact = width < 440;
     const low = picks[picks.length - 1].changePercent;
@@ -1682,24 +1693,29 @@ function spreadPlot(picks, group, width) {
     const scale = (value, min, max, inset) => max === min ? width / 2 :
         inset + (width - 2 * inset) * (value - min) / (max - min);
     const fullX = pick => scale(pick.changePercent, low, high, 7);
+    const active = spreadMarkers(group.map(fullX), 8, width);
     const tracks = [];
     const points = picks.map(pick => {
+        const index = group.indexOf(pick);
+        if (index >= 0) return { x: active[index], row: 0, selected: true };
         const x = fullX(pick);
-        let row = tracks.findIndex(last => last - x >= 8);
-        if (row < 0) row = tracks.length;
+        const crowded = active.some(mark => Math.abs(mark - x) < 8);
+        let row = crowded ? 1 : 0;
+        while (tracks[row] !== undefined && tracks[row] - x < 8) row++;
         tracks[row] = x;
-        return { x, row, selected: group.includes(pick) };
+        return { x, row, selected: false };
     });
     const rowGap = Math.min(8, 36 / Math.max(1, tracks.length - 1));
     const top = 9 + Math.max(24, (tracks.length - 1) * rowGap);
     const base = top + (compact ? 83 : 101);
     const height = base + 27;
-    const from = fullX(group[0]) - 6;
-    const to = fullX(group[group.length - 1]) + 6;
+    const from = active[0] - 6;
+    const to = active[active.length - 1] + 6;
     const inset = width / (2 * group.length);
     const centers = group.map((_, i) => (2 * i + 1) * inset);
-    const xs = group.map(p => scale(p.changePercent, group[0].changePercent,
-        group[group.length - 1].changePercent, inset));
+    const tied = group[0].changePercent === group[group.length - 1].changePercent;
+    const xs = spreadMarkers(group.map(p => scale(p.changePercent, group[0].changePercent,
+        group[group.length - 1].changePercent, inset)), 16, width);
     const left = xs[0], right = xs[xs.length - 1];
     const parts = [`
         <svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
@@ -1721,9 +1737,7 @@ function spreadPlot(picks, group, width) {
     group.forEach((pick, i) => {
         const x = xs[i];
         const last = i === group.length - 1;
-        const tied = left === right;
-        const close = i === 1 && !last && Math.min(x - left, right - x) < 15;
-        const y = base + (tied ? (i - 1) * 12 : close ? 12 : 0);
+        const y = base;
         if (Math.abs(x - centers[i]) > 0.5) {
             parts.push(`<path class="spread-guide" d="M${x} ${y}L${centers[i]} ${height - 2}"/>`);
         }
