@@ -1646,84 +1646,212 @@ function formatSignedPercentValue(value, decimals = 1) {
 }
 
 
-function returnSpreadGeometry(picks) {
-    const high = Math.max(0, ...picks.map(pick => pick.changePercent));
-    const low = Math.min(0, ...picks.map(pick => pick.changePercent));
-    const scale = high === low ? 0 : 164 / (high - low);
-    const zero = scale === 0 ? 128 : 50 - low * scale;
-    return { zero, radius: value => zero + value * scale };
+// Choose the closest three-pick contest for a podium spot on first load.
+// Keep the chosen place across quote refreshes, even if the managers change.
+function initialSpreadIndex(picks) {
+    let closest = 0;
+    const gap = i => picks[i].changePercent - picks[i + 2].changePercent;
+    for (let i = 1; i <= 2 && i + 2 < picks.length; i++) {
+        if (gap(i) < gap(closest)) closest = i;
+    }
+    return closest;
 }
 
-function renderReturnSpread(data) {
-    const container = document.getElementById('returnSpread');
-    if (!container) return;
-    const picks = (Array.isArray(data) ? data : [])
-        .filter(pick => pick && Number.isFinite(pick.changePercent) && pick.symbol)
-        .sort((a, b) => b.changePercent - a.changePercent);
-    if (!picks.length) {
-        container.innerHTML = '<p class="return-spread-note">The chart appears when year-to-date returns are available.</p>';
-        return;
+function spreadOrdinal(n) {
+    const ending = n % 100;
+    const suffix = ending >= 11 && ending <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th';
+    return n + suffix;
+}
+
+// Both scales run from lowest to highest. Offset crowded dots vertically
+// so their horizontal position always represents the actual return.
+function spreadPlot(picks, group, width) {
+    const compact = width < 440;
+    const low = picks[picks.length - 1].changePercent;
+    const high = picks[0].changePercent;
+    const scale = (value, min, max, inset) => max === min ? width / 2 :
+        inset + (width - 2 * inset) * (value - min) / (max - min);
+    const fullX = pick => scale(pick.changePercent, low, high, 7);
+    const tracks = [];
+    const points = picks.map(pick => {
+        const x = fullX(pick);
+        let row = tracks.findIndex(last => last - x >= 8);
+        if (row < 0) row = tracks.length;
+        tracks[row] = x;
+        return { x, row, selected: group.includes(pick) };
+    });
+    const rowGap = Math.min(8, 36 / Math.max(1, tracks.length - 1));
+    const top = 9 + Math.max(24, (tracks.length - 1) * rowGap);
+    const base = top + (compact ? 83 : 101);
+    const height = base + 27;
+    const from = fullX(group[0]) - 6;
+    const to = fullX(group[group.length - 1]) + 6;
+    const inset = width / (2 * group.length);
+    const centers = group.map((_, i) => (2 * i + 1) * inset);
+    const xs = group.map(p => scale(p.changePercent, group[0].changePercent,
+        group[group.length - 1].changePercent, inset));
+    const left = xs[0], right = xs[xs.length - 1];
+    const parts = [`
+        <svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id="spreadZoom" x2="0" y2="1">
+                    <stop stop-color="var(--color-positive)" stop-opacity=".17"/>
+                    <stop offset="1" stop-color="var(--color-positive)" stop-opacity=".035"/>
+                </linearGradient>
+            </defs>
+            <path class="spread-rule" d="M7 ${top}H${width - 7}"/>
+            <rect x="${from}" y="2" width="${to - from}" height="${top + 5}" rx="3" class="spread-window"/>
+            <path fill="url(#spreadZoom)" d="M${from} ${top + 7}H${to}L${right} ${base}H${left}Z"/>`];
+    // Draw selected marks last, including when the entire field is tied.
+    for (const point of points.sort((a, b) => a.selected - b.selected)) {
+        parts.push(`<circle class="${point.selected ? 'spread-active' : 'spread-field'}"
+            cx="${point.x}" cy="${top - rowGap * point.row}" r="${point.selected ? 3.5 : 2.7}"/>`);
+    }
+    parts.push(`<path class="spread-rule" d="M${left} ${base}H${right}"/>`);
+    group.forEach((pick, i) => {
+        const x = xs[i];
+        const last = i === group.length - 1;
+        const tied = left === right;
+        const close = i === 1 && !last && Math.min(x - left, right - x) < 15;
+        const y = base + (tied ? (i - 1) * 12 : close ? 12 : 0);
+        if (Math.abs(x - centers[i]) > 0.5) {
+            parts.push(`<path class="spread-guide" d="M${x} ${y}L${centers[i]} ${height - 2}"/>`);
+        }
+        if (last) parts.push(`<circle class="spread-window" cx="${x}" cy="${y}" r="11"/>`);
+        parts.push(`<circle class="spread-point${last ? ' spread-active' : ''}" cx="${x}" cy="${y}" r="${last ? 6 : 5}"/>`);
+        if (!last) {
+            const gap = group[i + 1].changePercent - pick.changePercent;
+            const mid = (x + xs[i + 1]) / 2;
+            const narrow = xs[i + 1] - x < 64;
+            const labelX = tied ? (centers[i] + centers[i + 1]) / 2 :
+                Math.max(40, Math.min(width - 40, mid));
+            const labelY = base - (narrow ? 32 : 15);
+            if (narrow && !tied) parts.push(`<path class="spread-guide" d="M${mid} ${labelY + 5}V${base - 10}"/>`);
+            const label = gap === 0 ? 'Tie' : gap < .005 ? '&lt;0.01 pts' : gap.toFixed(2) + ' pts';
+            parts.push(`<text x="${labelX}" y="${labelY}" text-anchor="middle">${label}</text>`);
+        }
+    });
+    return parts.join('') + '</svg>';
+}
+
+function createReturnSpread(container) {
+    const plot = container.querySelector('.spread-plot');
+    const title = container.querySelector('.spread-title');
+    const previous = container.querySelector('.spread-previous');
+    const next = container.querySelector('.spread-next');
+    const table = container.querySelector('tbody');
+    const panel = container.querySelector('.spread-panel');
+    let picks = [], group = [], selected = null, width = 0, lastRows = '';
+
+    function paint() {
+        width = plot.clientWidth;
+        if (width && group.length > 1) plot.innerHTML = spreadPlot(picks, group, width);
+    }
+    if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => { if (plot.clientWidth !== width) paint(); }).observe(plot);
+    } else {
+        window.addEventListener('resize', paint);
     }
 
-    const first = picks[0], last = picks[picks.length - 1];
-    const fullLabel = pick => escapeHtml(pick.name ? `${pick.name} (${pick.symbol})` : pick.symbol);
-    const { zero, radius } = returnSpreadGeometry(picks);
-    const step = 2 * Math.PI / picks.length;
-    const gap = Math.min(0.035, step * 0.16);
-    const fmt = number => number.toFixed(2);
-    const point = (r, angle) => `${fmt(290 + r * Math.cos(angle))} ${fmt(290 + r * Math.sin(angle))}`;
-    const colors = value => value > 0 ? 'gain' : value < 0 ? 'loss' : 'flat';
-    const segments = [], guides = [], labels = [];
-    picks.forEach((pick, index) => {
-        const value = pick.changePercent, ticker = escapeHtml(pick.symbol);
-        const start = -Math.PI / 2 + index * step + gap / 2;
-        const end = start + step - gap, mid = (start + end) / 2;
-        const large = end - start > Math.PI ? 1 : 0;
-        const inner = Math.min(zero, radius(value)), outer = Math.max(zero, radius(value));
-        const tip = `<title>${ticker}: ${formatSignedPercentValue(value, 2)} YTD</title>`;
-        if (value !== 0) {
-            segments.push(`<path class="${colors(value)}" d="M ${point(outer, start)} A ${fmt(outer)} ${fmt(outer)} 0 ${large} 1 ${point(outer, end)} L ${point(inner, end)} A ${fmt(inner)} ${fmt(inner)} 0 ${large} 0 ${point(inner, start)} Z">${tip}</path>`);
-        } else {
-            segments.push(`<path class="flat" d="M ${point(zero, start)} A ${fmt(zero)} ${fmt(zero)} 0 ${large} 1 ${point(zero, end)}">${tip}</path>`);
+    function select(index, follow = false) {
+        const max = Math.max(0, picks.length - 3);
+        const start = Math.min(max, Math.max(0, index));
+        group = picks.slice(start, start + 3).reverse();
+        previous.disabled = start === 0;
+        next.disabled = start === max;
+        previous.parentElement.hidden = max === 0;
+        title.textContent = 'Race for ' + spreadOrdinal(picks[start].rank);
+        paint();
+        container.querySelector('.spread-labels').innerHTML = group.map(pick => `
+            <div>
+                <strong>#${pick.rank} ${escapeHtml(pick.symbol)}</strong>
+                <span>${escapeHtml(pick.name || '')}</span>
+                <b>${formatSignedPercentValue(pick.changePercent, 2)}</b>
+            </div>`).join('');
+        const summary = group.slice().reverse().map((pick, i, sorted) => {
+            const gap = i ? (sorted[i - 1].changePercent - pick.changePercent).toFixed(2) : null;
+            return `${pick.symbol} ${formatSignedPercentValue(pick.changePercent, 2)}` +
+                (i ? `, ${gap} percentage points behind ${sorted[i - 1].symbol}` : '');
+        });
+        container.querySelector('.spread-description').textContent = summary.join('. ');
+        Array.from(table.rows).forEach((row, i) => row.classList.toggle('in-focus', i >= start && i < start + 3));
+        if (follow) {
+            // Scroll only the pick list, never the surrounding document.
+            const list = table.closest('.return-spread-table-wrap');
+            const row = table.rows[start + 1];
+            const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+            list.scrollTop += offset - (list.clientHeight - row.offsetHeight) / 2;
         }
-        const labelRadius = picks.length > 18 && index % 2 ? 255 : 231;
-        guides.push(`<path class="return-wheel-guide" d="M ${point(outer + 4, mid)} L ${point(labelRadius - 13, mid)}"/>`);
-        const [x, y] = point(labelRadius, mid).split(' ');
-        labels.push(`<text class="return-wheel-ticker" x="${x}" y="${y}">${ticker}</text>`);
+        return start;
+    }
+
+    function move(delta) {
+        if (picks.length > 3) selected = select((selected ?? initialSpreadIndex(picks)) + delta, true);
+    }
+    previous.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    panel.addEventListener('keydown', event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        move(event.key === 'ArrowLeft' ? -1 : 1);
+        if (event.target.disabled) (previous.disabled ? next : previous).focus();
+    });
+    let touch;
+    panel.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.pointerType !== 'touch' || event.target.closest('button')) return;
+        touch = { x: event.clientX, y: event.clientY };
+        panel.setPointerCapture(event.pointerId);
+    });
+    panel.addEventListener('pointercancel', () => { touch = null; });
+    panel.addEventListener('pointerup', event => {
+        if (!touch || !event.isPrimary) return;
+        const dx = event.clientX - touch.x, dy = event.clientY - touch.y;
+        touch = null;
+        if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.4) move(dx < 0 ? 1 : -1);
+    });
+    table.addEventListener('click', event => {
+        const button = event.target.closest('button[data-index]');
+        if (button) selected = select(Number(button.dataset.index));
     });
 
-    const board = picks.map(pick => `<tr><th scope="row">${modelLogo(pick.name)}${fullLabel(pick)}</th><td class="${colors(pick.changePercent)}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`).join('');
-    const spread = picks.length > 1
-        ? `${escapeHtml(first.symbol)} and ${escapeHtml(last.symbol)} are <strong>${(first.changePercent - last.changePercent).toFixed(1)} percentage points</strong> apart.`
-        : 'Only one pick has a YTD return so far.';
-
-    container.innerHTML = `
-        <figure class="return-wheel">
-            <svg viewBox="0 0 580 580" role="img" aria-labelledby="returnWheelTitle returnWheelDesc">
-                <title id="returnWheelTitle">YTD returns by pick</title>
-                <desc id="returnWheelDesc">Growth extends outward and losses inward from the dashed zero line. Distance from zero is linear. The table lists each manager, ticker, and exact return.</desc>
-                ${segments.join('')}
-                <circle class="return-wheel-zero" cx="290" cy="290" r="${fmt(zero)}" fill="none"/>
-                ${guides.join('')}
-                ${labels.join('')}
-                <text class="return-wheel-center" x="290" y="285">YTD</text>
-                <text class="return-wheel-subtitle" x="290" y="307">RETURNS</text>
-            </svg>
-            <figcaption><span class="return-wheel-summary">${spread}</span>
-                <span class="return-wheel-legend"><i class="gain"></i> Gains out</span>
-                <span class="return-wheel-legend"><i class="loss"></i> Losses in</span>
-                <span class="return-wheel-legend"><i class="zero"></i> 0% line</span></figcaption>
-        </figure>
-        <div class="return-spread-details">
-            <div class="return-spread-table-wrap" tabindex="0" role="region" aria-label="Exact YTD returns">
-                <table class="return-spread-table">
-                    <caption class="return-spread-sr">Exact YTD returns, highest to lowest</caption>
-                    <thead><tr><th scope="col">Pick</th><th scope="col">YTD return</th></tr></thead>
-                    <tbody>${board}</tbody>
-                </table>
-            </div>
-        </div>`;
+    return data => {
+        picks = (Array.isArray(data) ? data : [])
+            .filter(p => p && p.symbol && Number.isFinite(p.changePercent))
+            .sort((a, b) => b.changePercent - a.changePercent)
+            .map(p => ({ ...p }));
+        let rank = 1;
+        picks.forEach((p, i) => {
+            if (i && p.changePercent !== picks[i - 1].changePercent) rank = i + 1;
+            p.rank = rank;
+        });
+        const note = container.querySelector('.return-spread-note');
+        note.hidden = picks.length > 1;
+        panel.hidden = picks.length < 2;
+        table.closest('.return-spread-details').hidden = !picks.length;
+        note.textContent = picks.length ? 'Only one pick has a YTD return so far.' :
+            'The chart appears when year-to-date returns are available.';
+        const rows = picks.map((pick, i) => {
+            const label = escapeHtml(pick.name ? `${pick.name} (${pick.symbol})` : pick.symbol);
+            const name = modelLogo(pick.name) + label;
+            const control = picks.length > 3 ? `<button type="button" data-index="${i}">${name}</button>` : name;
+            const color = pick.changePercent > 0 ? 'gain' : pick.changePercent < 0 ? 'loss' : '';
+            return `<tr><th scope="row">${control}</th><td class="${color}">${formatSignedPercentValue(pick.changePercent, 2)}</td></tr>`;
+        }).join('');
+        if (lastRows !== rows) {
+            table.innerHTML = rows;
+            lastRows = rows;
+        }
+        if (picks.length < 2) { group = []; return; }
+        const ends = [picks[picks.length - 1], picks[0]];
+        container.querySelector('.spread-range').innerHTML = ends.map(p =>
+            `<span><b>${escapeHtml(p.symbol)}</b> ${formatSignedPercentValue(p.changePercent, 2)}</span>`
+        ).join('');
+        const start = select(selected ?? initialSpreadIndex(picks));
+        if (selected !== null) selected = start;
+    };
 }
+
+const renderReturnSpread = createReturnSpread(document.getElementById('returnSpread'));
 
 // Keep the regular polling cadence. A tab left open across an early close also
 // checks for closing quotes, even though the exchange is no longer open.

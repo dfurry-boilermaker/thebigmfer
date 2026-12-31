@@ -226,7 +226,6 @@ body { font-family: var(--field-sans); }
     letter-spacing: -.035em;
     text-transform: none;
 }
-.return-wheel-ticker, .return-wheel-center, .return-wheel-subtitle { font-family: var(--field-mono); }
 .return-spread-table th[scope="row"] { overflow-wrap: anywhere; }
 .return-spread-table td { white-space: nowrap; }
 .return-spread-table td, .index-symbol { font-family: var(--field-mono); }
@@ -346,7 +345,6 @@ body { font-family: var(--field-sans); }
 }
 .performance-switch button[aria-pressed="true"] { color: var(--text-primary); }
 .week-brief-item > span,
-.return-wheel-summary,
 #draft .section-description,
 .dividend-name,
 .pick-thesis p,
@@ -367,7 +365,7 @@ body { font-family: var(--field-sans); }
 }
 .mobile-race-manager, .dividend-payment, .dividend-symbol, .dividend-yield,
 .dividends-footnote, .performance-swipe-hint, .performance-active-label,
-.return-wheel-legend, .site-footer, .race-scale, .week-brief-item > strong,
+.site-footer, .race-scale, .week-brief-item > strong,
 .performance-pane-heading p, .pick-history-empty, .mobile-race-history,
 .leader-foot, .leader-foot > span, .leader-trend figcaption,
 .hero-section .snapshot-metrics span, .mini-return-axis {
