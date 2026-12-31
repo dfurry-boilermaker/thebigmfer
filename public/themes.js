@@ -1,36 +1,27 @@
-// Each ticker has one primary investment theme and one business classification.
-// Edit these pairs when adding a pick. Keep names and returns in the source rosters.
-const pickClassifications = new Map([
-    ['AAPL', ['Consumer spending', 'Consumer electronics']],
-    ['AMTM', ['Government & defense', 'Engineering services']],
-    ['AMZN', ['Consumer spending', 'Online retail']],
-    ['ANT', ['AI models', 'Software']],
-    ['AURA', ['Drug development', 'Biotechnology']],
-    ['CBRS', ['AI infrastructure', 'Semiconductors']],
-    ['CLS', ['AI infrastructure', 'Electronics manufacturing']],
-    ['CRCL', ['Financial services', 'Digital payments']],
-    ['CRDO', ['AI infrastructure', 'Semiconductors']],
-    ['CRL', ['Drug development', 'Research services']],
-    ['CRWV', ['AI infrastructure', 'Cloud computing']],
-    ['IONQ', ['Quantum computing', 'Quantum hardware']],
-    ['JPM', ['Financial services', 'Banking']],
-    ['LITE', ['AI infrastructure', 'Optical components']],
-    ['MP', ['Critical minerals', 'Mining & processing']],
-    ['MU', ['AI infrastructure', 'Semiconductors']],
-    ['NBIS', ['AI infrastructure', 'Cloud computing']],
-    ['NVDA', ['AI infrastructure', 'Semiconductors']],
-    ['NVO', ['Drug development', 'Pharmaceuticals']],
-    ['ONDS', ['Government & defense', 'Autonomous systems']],
-    ['PLTR', ['Government & defense', 'Software']],
-    ['PM', ['Nicotine products', 'Tobacco']],
-    ['PURR', ['Digital assets', 'Crypto treasury']],
-    ['SGOV', ['Cash management', 'Treasury ETF']],
-    ['SNDK', ['AI infrastructure', 'Data storage']],
-    ['TSLA', ['Consumer spending', 'Automobiles']],
-    ['VKTX', ['Drug development', 'Biotechnology']],
-    ['WM', ['Waste & recycling', 'Waste management']],
-    ['WY', ['Timber & housing', 'Timber REITs']],
-]);
+// Each pick belongs to one theme and one industry. Keep related tickers together.
+const pickClassifications = new Map();
+function classify(theme, industry, symbols) {
+    for (const symbol of symbols) pickClassifications.set(symbol, [theme, industry]);
+}
+
+classify('AI infrastructure', 'Semiconductors', ['CBRS', 'CRDO', 'MU', 'NVDA', 'SNDK']);
+classify('AI infrastructure', 'Cloud computing', ['CRWV', 'NBIS']);
+classify('AI infrastructure', 'Electronics', ['CLS', 'LITE']);
+classify('AI models', 'Software', ['ANT']);
+classify('Quantum computing', 'Quantum hardware', ['IONQ']);
+classify('Government & defense', 'Defense & engineering', ['AMTM', 'ONDS']);
+classify('Government & defense', 'Software', ['PLTR']);
+classify('Drug development', 'Life sciences', ['AURA', 'CRL', 'NVO', 'VKTX']);
+classify('Consumer spending', 'Electronics', ['AAPL']);
+classify('Consumer spending', 'Retail', ['AMZN']);
+classify('Consumer spending', 'Tobacco', ['PM']);
+classify('Consumer spending', 'Automobiles', ['TSLA']);
+classify('Finance & markets', 'Financial services', ['CRCL', 'JPM']);
+classify('Finance & markets', 'Digital assets', ['PURR']);
+classify('Finance & markets', 'Treasury ETF', ['SGOV']);
+classify('Resources & recycling', 'Mining', ['MP']);
+classify('Resources & recycling', 'Waste management', ['WM']);
+classify('Resources & recycling', 'Forestry', ['WY']);
 
 function groupPicks(picks, dimension, preseason) {
     const groups = new Map();
@@ -112,7 +103,7 @@ function createThemeBoard(root, claims) {
     function render() {
         const { count, rows } = groupPicks(preseason ? draft : active, dimension, preseason);
         const key = (preseason ? 'draft-' : 'active-') + dimension;
-        const open = expanded.get(key) || new Set([rows[0]?.name]);
+        const open = expanded.get(key) || new Set();
         const bound = Math.max(...rows.map(r => Math.abs(r.value ?? 0))) || 1;
         const focused = list.contains(document.activeElement) ? document.activeElement.closest('details')?.dataset.name : null;
         for (const button of switches) {
