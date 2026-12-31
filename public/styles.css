@@ -2872,6 +2872,24 @@ body { background: var(--bg-primary); color: var(--text-primary); line-height: 1
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 5px;
 }
+.mini-time-axis {
+    grid-column: 2;
+    position: relative;
+    container-type: inline-size;
+    color: var(--mini-grid);
+    font: 500 .6875rem/1.2 var(--field-mono, monospace);
+    height: 1.55em;
+    white-space: nowrap;
+}
+.mini-time-axis span { position: absolute; transform: translateX(-50%); }
+.mini-time-axis .tick-start { transform: none; }
+.mini-time-axis .tick-end { transform: translateX(-100%); }
+@container (width < 440px) {
+    .mini-time-axis .tick-quarter { display: none; }
+}
+@container (width < 220px) {
+    .mini-time-axis .tick-middle:not(:only-child) { display: none; }
+}
 .mini-return-axis {
     display: grid;
     position: relative;
