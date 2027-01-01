@@ -68,10 +68,8 @@ function confirmedClaims(entries) {
 
 async function loadDraft() {
     const season = 2027;
-    const yearInNewYork = Number(new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/New_York', year: 'numeric'
-    }).format(new Date()));
-    if (competitionSeason.year !== season - 1 || yearInNewYork !== season - 1) return;
+    // Claims remain available through New Year's until the new roster goes live.
+    if (competitionSeason.year !== season - 1) return;
 
     document.getElementById('draft').hidden = false;
     document.getElementById('draftLink').hidden = false;
